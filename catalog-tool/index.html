@@ -181,6 +181,12 @@
       padding: 0 8px 3px;
     }
 
+    .rail-files-grid {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+
     /* Accessible vertical tablist */
     .tablist {
       display: flex;
@@ -487,7 +493,7 @@
     }
 
     .search-input {
-      width: 205px;
+      width: 175px;
       padding: 5px 9px 5px 27px;
       border-radius: 6px;
       border: 1px solid var(--line);
@@ -1124,6 +1130,7 @@
 
       .rail-files-grid {
         display: flex;
+        flex-direction: row;
         flex-wrap: wrap;
         gap: 6px;
       }
@@ -1321,10 +1328,10 @@
                   <circle cx="7" cy="7" r="4.5" stroke="currentColor" stroke-width="1.5"/>
                   <path d="M10.5 10.5L13.5 13.5" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/>
                 </svg>
-                <input type="search" class="search-input" id="auditSearch" placeholder="Поиск: артикул, товар, бренд" aria-label="Поиск по таблице">
+                <input type="search" class="search-input" id="auditSearch" placeholder="Поиск..." aria-label="Поиск по таблице">
               </div>
-              <button type="button" class="tool-btn accent" id="fixFormatBtn">Починить цены и пробелы</button>
-              <button type="button" class="tool-btn" id="removeDupesBtn">Удалить полные дубли</button>
+              <button type="button" class="tool-btn accent" id="fixFormatBtn" title="Убрать лишние пробелы и привести цены к числам">Починить формат</button>
+              <button type="button" class="tool-btn" id="removeDupesBtn" title="Удалить полные дубли строк">Убрать дубли</button>
               <button type="button" class="tool-btn" id="undoBtn" disabled>Отменить</button>
               <button type="button" class="tool-btn" id="addRowBtn">+ Строка</button>
             </div>
@@ -1390,7 +1397,7 @@
                   <circle cx="7" cy="7" r="4.5" stroke="currentColor" stroke-width="1.5"/>
                   <path d="M10.5 10.5L13.5 13.5" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/>
                 </svg>
-                <input type="search" class="search-input" id="diffSearch" placeholder="Поиск: артикул, товар" aria-label="Поиск по сверке">
+                <input type="search" class="search-input" id="diffSearch" placeholder="Поиск..." aria-label="Поиск по сверке">
               </div>
               <label class="threshold-field" for="jumpThreshold">
                 <span id="dJumpLbl">Резкие скачки (от 15%)</span>
