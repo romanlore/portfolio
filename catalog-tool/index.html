@@ -3,42 +3,66 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Аудит и сверка прайс-листов</title>
+  <meta name="color-scheme" content="dark">
+  <script>
+    try {
+      const saved = localStorage.getItem('catalog-tool-theme');
+      if (saved === 'light' || saved === 'dark') {
+        document.querySelector('meta[name="color-scheme"]').content = saved;
+      }
+    } catch {}
+  </script>
+  <title>Прайс-студия: аудит и сверка прайс-листов</title>
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Golos+Text:wght@400;500;600;700&display=swap" rel="stylesheet">
   <script src="./vendor/xlsx.full.min.js"></script>
   <style>
     :root {
-      --canvas: #f3f4f2;
-      --surface: #ffffff;
-      --surface-alt: #f8f9f8;
-      --ink: #161d26;
-      --muted: #5a6472;
-      --line: #dce1e6;
-      --brand: #135d52;
-      --brand-dark: #0e4840;
-      --brand-soft: #edf6f3;
-      --err: #b8372a;
-      --err-soft: #fdf2f0;
-      --warn: #9a5b13;
-      --warn-soft: #fef7ec;
-      --radius: 10px;
+      color-scheme: dark;
+      --bg-rail: light-dark(#f6f7f9, #0b0c0e);
+      --bg-main: light-dark(#ffffff, #101114);
+      --bg-elev: light-dark(#f3f4f6, #17191e);
+      --bg-hover: light-dark(#eceef2, #1c1f26);
+      --bg-thead: light-dark(#f8f9fb, #13151a);
+      --bg-active: light-dark(#e8ebf0, rgba(255, 255, 255, 0.08));
+      --line: light-dark(#e5e7eb, rgba(255, 255, 255, 0.08));
+      --line-strong: light-dark(#cfd5df, rgba(255, 255, 255, 0.16));
+      --ink: light-dark(#111827, #f1f3f6);
+      --muted: light-dark(#6b7280, #8b92a1);
+      --subtle: light-dark(#9ca3af, #5a6170);
+      --primary-bg: light-dark(#111318, #f1f3f6);
+      --primary-ink: light-dark(#ffffff, #0e1014);
+      --primary-hover: light-dark(#262a33, #dce1e8);
+      --err: light-dark(#c53030, #f87171);
+      --err-bg: light-dark(#fceaea, rgba(239, 68, 68, 0.14));
+      --err-border: light-dark(#eab2b2, rgba(248, 113, 113, 0.45));
+      --warn: light-dark(#b45309, #fbbf24);
+      --warn-bg: light-dark(#fef6e6, rgba(245, 158, 11, 0.13));
+      --warn-border: light-dark(#ebd099, rgba(251, 191, 36, 0.4));
+      --ok: light-dark(#15803d, #4ade80);
+      --ok-bg: light-dark(#edfbf2, rgba(74, 222, 128, 0.11));
+      --focus: light-dark(#2563eb, #60a5fa);
+    }
+
+    :root:has(> head > meta[name="color-scheme"][content="light"]) {
+      color-scheme: light;
+    }
+
+    :root:has(> head > meta[name="color-scheme"][content="dark"]) {
+      color-scheme: dark;
     }
 
     * { box-sizing: border-box; }
 
-    html {
-      color-scheme: light;
-    }
-
     body {
       margin: 0;
       font-family: "Golos Text", system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
-      background: var(--canvas);
+      background: var(--bg-main);
       color: var(--ink);
-      line-height: 1.5;
-      font-size: 14px;
+      font-size: 13px;
+      line-height: 1.45;
+      -webkit-font-smoothing: antialiased;
     }
 
     button, input, select {
@@ -46,195 +70,259 @@
       color: inherit;
     }
 
-    .wrap {
-      max-width: 1280px;
-      margin: 0 auto;
-      padding: 18px 20px 44px;
-    }
-
-    .topbar {
-      display: flex;
-      justify-content: space-between;
-      align-items: center;
-      gap: 12px;
-      margin-bottom: 10px;
-    }
-
-    .back {
-      display: inline-flex;
-      align-items: center;
-      color: var(--muted);
-      text-decoration: none;
-      font-size: 14px;
-      font-weight: 500;
-      border-bottom: 1px solid transparent;
-    }
-
-    .back:hover {
-      color: var(--ink);
-      border-bottom-color: var(--line);
-    }
-
-    .local-tag {
-      font-size: 12px;
-      color: var(--muted);
-      background: var(--surface);
-      border: 1px solid var(--line);
-      border-radius: 6px;
-      padding: 4px 10px;
-      white-space: nowrap;
-    }
-
-    header {
-      margin-bottom: 12px;
-    }
-
-    h1 {
-      margin: 0 0 4px;
-      font-size: clamp(22px, 2.8vw, 28px);
-      font-weight: 700;
-      letter-spacing: -0.02em;
-      line-height: 1.15;
-    }
-
-    .lead {
-      max-width: 820px;
-      margin: 0;
-      color: var(--muted);
-      font-size: 14px;
-    }
-
-    /* Accessible tabs */
-    .tabs {
-      margin-top: 12px;
-    }
-
-    .tablist {
-      display: flex;
-      overflow-x: auto;
-      border-bottom: 1px solid var(--line);
-      scrollbar-width: none;
-      gap: 4px;
-    }
-
-    .tablist::-webkit-scrollbar { display: none; }
-
-    .tablist [role="tab"] {
-      position: relative;
-      flex: none;
-      appearance: none;
-      background: transparent;
-      border: 0;
-      padding: 9px 16px 10px;
-      font-size: 14px;
-      font-weight: 600;
-      color: var(--muted);
-      cursor: pointer;
-      white-space: nowrap;
-    }
-
-    .tablist [role="tab"]:hover {
-      color: var(--ink);
-    }
-
-    .tablist [role="tab"][aria-selected="true"] {
-      color: var(--brand);
-    }
-
-    .tablist [role="tab"][aria-selected="true"]::after {
-      content: "";
-      position: absolute;
-      inset: auto 0 0;
-      border-block-end: 3px solid var(--brand);
-    }
-
-    .tablist [role="tab"]:focus-visible,
     button:focus-visible,
-    select:focus-visible,
     input:focus-visible,
-    .file-btn:focus-within,
-    .table-wrap:focus-visible,
-    a:focus-visible {
-      outline: 2px solid var(--brand);
+    select:focus-visible,
+    a:focus-visible,
+    .side-btn:focus-within,
+    .table-wrap:focus-visible {
+      outline: 2px solid var(--focus);
       outline-offset: 2px;
     }
 
-    /* Do not place padding, borders, or margins on [role="tabpanel"] directly (hidden="until-found") */
-    .panel-inner {
-      padding-top: 12px;
+    /* App Shell */
+    .app-shell {
+      display: grid;
+      grid-template-columns: 232px minmax(0, 1fr);
+      min-height: 100vh;
     }
 
-    /* Dropzone */
-    .dropzone {
-      background: var(--surface);
-      border: 1.5px dashed #b9c3ce;
-      border-radius: var(--radius);
-      padding: 10px 14px;
+    /* Left Rail (Linear style) */
+    .sidebar {
+      position: sticky;
+      top: 0;
+      height: 100vh;
+      overflow-y: auto;
+      background: var(--bg-rail);
+      border-right: 1px solid var(--line);
+      padding: 14px 12px 12px;
       display: flex;
-      flex-wrap: wrap;
-      justify-content: space-between;
-      align-items: center;
+      flex-direction: column;
+      gap: 18px;
+    }
+
+    .rail-head {
+      display: flex;
+      flex-direction: column;
       gap: 10px;
-      margin-bottom: 10px;
     }
 
-    .dropzone.is-over {
-      border-color: var(--brand);
-      background: var(--brand-soft);
+    .back-link {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      color: var(--muted);
+      text-decoration: none;
+      font-size: 12px;
+      font-weight: 500;
+      width: fit-content;
+      padding: 3px 6px;
+      margin-left: -6px;
+      border-radius: 6px;
     }
 
-    .dropzone-copy strong {
-      display: block;
+    .back-link:hover {
+      color: var(--ink);
+      background: var(--bg-hover);
+    }
+
+    .brand-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      padding: 0 2px;
+    }
+
+    .brand-title {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
       font-size: 14px;
       font-weight: 600;
-      margin-bottom: 2px;
+      letter-spacing: -0.01em;
     }
 
-    .dropzone-copy span {
-      font-size: 13px;
-      color: var(--muted);
-    }
-
-    .dropzone-actions {
-      display: flex;
-      flex-wrap: wrap;
-      gap: 8px;
-      align-items: center;
-    }
-
-    .file-btn {
-      position: relative;
+    .brand-mark {
+      width: 20px;
+      height: 20px;
+      border-radius: 5px;
+      background: var(--primary-bg);
+      color: var(--primary-ink);
       display: inline-flex;
       align-items: center;
       justify-content: center;
-      padding: 9px 14px;
-      border-radius: 8px;
-      border: 1px solid var(--brand);
-      background: var(--brand);
-      color: #ffffff;
-      font-size: 13px;
-      font-weight: 600;
-      cursor: pointer;
+      flex-shrink: 0;
+    }
+
+    .local-pill {
+      font-size: 11px;
+      color: var(--muted);
+      border: 1px solid var(--line);
+      border-radius: 999px;
+      padding: 1px 7px;
       white-space: nowrap;
     }
 
-    .file-btn:hover {
-      background: var(--brand-dark);
-      border-color: var(--brand-dark);
+    .rail-group {
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
     }
 
-    .file-btn.secondary {
-      background: var(--surface);
+    .rail-group[hidden] {
+      display: none;
+    }
+
+    .rail-label {
+      font-size: 11px;
+      font-weight: 500;
+      color: var(--subtle);
+      padding: 0 8px 3px;
+    }
+
+    /* Accessible vertical tablist */
+    .tablist {
+      display: flex;
+      flex-direction: column;
+      gap: 2px;
+    }
+
+    .nav-tab {
+      position: relative;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      width: 100%;
+      appearance: none;
+      border: 0;
+      background: transparent;
+      color: var(--muted);
+      padding: 7px 8px;
+      border-radius: 6px;
+      font-size: 13px;
+      font-weight: 500;
+      cursor: pointer;
+      text-align: left;
+      white-space: nowrap;
+    }
+
+    .nav-tab:hover {
+      background: var(--bg-hover);
       color: var(--ink);
-      border-color: var(--line);
     }
 
-    .file-btn.secondary:hover {
-      background: var(--surface-alt);
-      border-color: #bcc5cf;
+    .nav-tab[aria-selected="true"] {
+      background: var(--bg-active);
+      color: var(--ink);
     }
 
-    .file-btn input[type="file"] {
+    .nav-tab[aria-selected="true"]::before {
+      content: "";
+      position: absolute;
+      inset-block: 6px;
+      inset-inline-start: 0;
+      border-inline-start: 2px solid var(--ink);
+      border-radius: 2px;
+    }
+
+    .nav-tab-left {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      min-width: 0;
+    }
+
+    .nav-count {
+      font-size: 11px;
+      font-variant-numeric: tabular-nums;
+      color: var(--muted);
+      background: var(--bg-elev);
+      border: 1px solid var(--line);
+      border-radius: 999px;
+      padding: 0 6px;
+      line-height: 18px;
+      min-width: 22px;
+      text-align: center;
+    }
+
+    .nav-count.has-err {
+      color: var(--err);
+      border-color: var(--err-border);
+      background: var(--err-bg);
+    }
+
+    /* Status dots */
+    .dot {
+      width: 7px;
+      height: 7px;
+      border-radius: 999px;
+      flex-shrink: 0;
+      background: var(--subtle);
+    }
+
+    .dot.is-err { background: var(--err); }
+    .dot.is-warn { background: var(--warn); }
+    .dot.is-ok { background: var(--ok); }
+    .dot.is-muted { background: var(--subtle); }
+
+    /* Sidebar action buttons */
+    .side-btn {
+      position: relative;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      width: 100%;
+      padding: 7px 9px;
+      border-radius: 6px;
+      border: 1px solid var(--line);
+      background: transparent;
+      color: var(--ink);
+      font-size: 12.5px;
+      font-weight: 500;
+      cursor: pointer;
+      text-align: left;
+      white-space: nowrap;
+    }
+
+    .side-btn:hover:not(:disabled) {
+      background: var(--bg-hover);
+      border-color: var(--line-strong);
+    }
+
+    .side-btn.primary-side {
+      background: var(--primary-bg);
+      color: var(--primary-ink);
+      border-color: var(--primary-bg);
+      font-weight: 600;
+      justify-content: center;
+    }
+
+    .side-btn.primary-side:hover:not(:disabled) {
+      background: var(--primary-hover);
+      border-color: var(--primary-hover);
+    }
+
+    .side-btn.stack {
+      flex-direction: column;
+      align-items: flex-start;
+      gap: 2px;
+      white-space: normal;
+    }
+
+    .side-btn .btn-sub {
+      font-size: 11px;
+      color: var(--muted);
+      font-weight: 400;
+      max-width: 100%;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+
+    .side-btn input[type="file"] {
       position: absolute;
       width: 1px;
       height: 1px;
@@ -243,289 +331,432 @@
       pointer-events: none;
     }
 
-    button {
-      display: inline-flex;
-      align-items: center;
-      justify-content: center;
+    .side-row {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
       gap: 6px;
-      border-radius: 8px;
-      padding: 9px 14px;
-      border: 1px solid var(--line);
-      background: var(--surface);
-      color: var(--ink);
-      font-size: 13px;
-      font-weight: 500;
-      cursor: pointer;
-      white-space: nowrap;
     }
 
-    button:hover:not(:disabled) {
-      background: var(--surface-alt);
-      border-color: #bcc5cf;
-    }
-
-    button.primary {
-      background: var(--brand);
-      border-color: var(--brand);
-      color: #ffffff;
-      font-weight: 600;
-    }
-
-    button.primary:hover:not(:disabled) {
-      background: var(--brand-dark);
-      border-color: var(--brand-dark);
-    }
-
-    button:disabled {
-      opacity: 0.45;
-      cursor: not-allowed;
-    }
-
-    input[type="text"],
-    input[type="search"],
-    input[type="number"],
-    select {
-      padding: 8px 11px;
-      border-radius: 8px;
-      border: 1px solid var(--line);
-      background: var(--surface);
-      color: var(--ink);
-      font-size: 13px;
-    }
-
-    /* Status banner */
-    .status-bar {
-      min-height: 20px;
-      margin-bottom: 10px;
-      padding: 7px 12px;
-      border-radius: 8px;
-      background: var(--surface);
-      border: 1px solid var(--line);
-      font-size: 13px;
+    .side-btn.compact {
+      justify-content: center;
+      padding: 5px 6px;
+      font-size: 11.5px;
       color: var(--muted);
     }
 
-    .status-bar.is-ok {
-      background: var(--brand-soft);
-      border-color: #c3ddd6;
-      color: var(--brand-dark);
+    .rail-foot {
+      margin-top: auto;
+      padding-top: 12px;
+      border-top: 1px solid var(--line);
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
     }
 
-    .status-bar.is-warn {
-      background: var(--warn-soft);
-      border-color: #ecd4ae;
-      color: var(--warn);
-    }
-
-    .status-bar.is-err {
-      background: var(--err-soft);
-      border-color: #ecc4be;
-      color: var(--err);
-    }
-
-    /* Hairline ledger KPI bar */
-    .ledger {
-      background: var(--surface);
+    .theme-btn {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      width: 100%;
+      padding: 7px 9px;
+      border-radius: 6px;
       border: 1px solid var(--line);
-      border-radius: var(--radius);
-      display: grid;
-      grid-template-columns: repeat(4, minmax(0, 1fr));
-      margin-bottom: 10px;
-      overflow: hidden;
+      background: var(--bg-elev);
+      color: var(--ink);
+      font-size: 12px;
+      font-weight: 500;
+      cursor: pointer;
     }
 
-    .ledger.diff-ledger {
-      grid-template-columns: repeat(6, minmax(0, 1fr));
+    .theme-btn:hover {
+      background: var(--bg-hover);
+      border-color: var(--line-strong);
     }
 
-    .ledger-item {
-      padding: 9px 14px;
-      border-right: 1px solid var(--line);
+    .theme-btn-inner {
+      display: inline-flex;
+      align-items: center;
+      gap: 7px;
+    }
+
+    /* Main stage (no overflow clipping so window scrolls smoothly) */
+    .main-stage {
+      min-width: 0;
+      background: var(--bg-main);
+      display: flex;
+      flex-direction: column;
+    }
+
+    /* Do not place padding, borders, or margins on [role="tabpanel"] directly (hidden="until-found") */
+    .stage-inner {
+      display: flex;
+      flex-direction: column;
+      min-height: 100vh;
+    }
+
+    .stage-header {
+      min-height: 46px;
+      padding: 8px 18px;
+      border-bottom: 1px solid var(--line);
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      background: var(--bg-main);
+    }
+
+    .breadcrumb {
+      display: flex;
+      align-items: center;
+      gap: 7px;
+      font-size: 13px;
       min-width: 0;
     }
 
-    .ledger-item:last-child {
-      border-right: 0;
+    .breadcrumb .crumb-root {
+      color: var(--muted);
     }
 
-    .ledger-num {
-      font-size: 20px;
-      font-weight: 700;
-      line-height: 1.15;
-      font-variant-numeric: tabular-nums;
+    .breadcrumb .crumb-sep {
+      color: var(--subtle);
+    }
+
+    .breadcrumb .crumb-cur {
+      font-weight: 600;
       color: var(--ink);
+      white-space: nowrap;
     }
 
-    .ledger-lbl {
+    .source-pill {
+      font-size: 11.5px;
+      color: var(--muted);
+      background: var(--bg-elev);
+      border: 1px solid var(--line);
+      border-radius: 5px;
+      padding: 2px 7px;
+      white-space: nowrap;
+    }
+
+    .header-status {
       font-size: 12px;
       color: var(--muted);
-      margin-top: 3px;
+      max-width: 580px;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
     }
 
-    .ledger-item.is-err .ledger-num { color: var(--err); }
-    .ledger-item.is-warn .ledger-num { color: var(--warn); }
-    .ledger-item.is-ok .ledger-num { color: var(--brand); }
+    .header-status.is-ok { color: var(--ok); }
+    .header-status.is-warn { color: var(--warn); }
+    .header-status.is-err { color: var(--err); }
 
-    /* Toolbar */
-    .toolbar {
+    /* Single Sticky Flatfile Toolbar */
+    .stage-toolbar {
+      position: sticky;
+      top: 0;
+      z-index: 20;
+      background: var(--bg-main);
+      border-bottom: 1px solid var(--line);
+      padding: 8px 18px;
       display: flex;
       flex-wrap: wrap;
-      justify-content: space-between;
       align-items: center;
-      gap: 8px;
-      margin-bottom: 10px;
+      justify-content: space-between;
+      gap: 8px 12px;
     }
 
     .tool-group {
       display: flex;
       flex-wrap: wrap;
       align-items: center;
-      gap: 8px;
+      gap: 6px;
+    }
+
+    .search-wrap {
+      position: relative;
+      display: inline-flex;
+      align-items: center;
+    }
+
+    .search-icon {
+      position: absolute;
+      left: 8px;
+      color: var(--subtle);
+      pointer-events: none;
     }
 
     .search-input {
-      min-width: 260px;
+      width: 220px;
+      padding: 5px 9px 5px 27px;
+      border-radius: 6px;
+      border: 1px solid var(--line);
+      background: var(--bg-elev);
+      color: var(--ink);
+      font-size: 12.5px;
+    }
+
+    .search-input::placeholder {
+      color: var(--subtle);
+    }
+
+    .search-input:focus {
+      border-color: var(--line-strong);
+      background: var(--bg-main);
+    }
+
+    .tool-btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 5px;
+      padding: 5px 9px;
+      border-radius: 6px;
+      border: 1px solid var(--line);
+      background: var(--bg-elev);
+      color: var(--ink);
+      font-size: 12px;
+      font-weight: 500;
+      cursor: pointer;
+      white-space: nowrap;
+    }
+
+    .tool-btn:hover:not(:disabled) {
+      background: var(--bg-hover);
+      border-color: var(--line-strong);
+    }
+
+    .tool-btn:disabled {
+      opacity: 0.4;
+      cursor: not-allowed;
+    }
+
+    .tool-btn.accent {
+      background: var(--primary-bg);
+      color: var(--primary-ink);
+      border-color: var(--primary-bg);
+      font-weight: 600;
+    }
+
+    .tool-btn.accent:hover:not(:disabled) {
+      background: var(--primary-hover);
+      border-color: var(--primary-hover);
     }
 
     .threshold-field {
       display: inline-flex;
       align-items: center;
-      gap: 8px;
-      font-size: 13px;
+      gap: 6px;
+      font-size: 12px;
       color: var(--muted);
-      background: var(--surface);
+      background: var(--bg-elev);
       border: 1px solid var(--line);
-      border-radius: 8px;
-      padding: 4px 10px 4px 12px;
+      border-radius: 6px;
+      padding: 2px 4px 2px 9px;
+      white-space: nowrap;
     }
 
     .threshold-field input[type="number"] {
-      width: 64px;
-      padding: 4px 8px;
+      width: 54px;
+      padding: 2px 6px;
+      border-radius: 4px;
+      border: 1px solid var(--line);
+      background: var(--bg-main);
+      color: var(--ink);
+      font-size: 12px;
       text-align: right;
       font-variant-numeric: tabular-nums;
     }
 
-    .section-head {
-      display: flex;
-      flex-wrap: wrap;
-      justify-content: space-between;
+    /* Segmented Flatfile Filter Pills */
+    .seg-bar {
+      display: inline-flex;
       align-items: center;
-      gap: 10px;
-      margin: 8px 0 8px;
+      padding: 2px;
+      border-radius: 7px;
+      border: 1px solid var(--line);
+      background: var(--bg-rail);
+      gap: 2px;
+      flex-wrap: nowrap;
+      overflow-x: auto;
+      max-width: 100%;
     }
 
-    .section-meta {
-      display: flex;
-      flex-wrap: wrap;
-      align-items: baseline;
-      gap: 10px;
-    }
-
-    .section-head h2 {
-      margin: 0;
-      font-size: 15px;
-      font-weight: 600;
-    }
-
-    .section-head span {
-      font-size: 12px;
+    .seg-btn {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      appearance: none;
+      border: 0;
+      background: transparent;
       color: var(--muted);
+      padding: 4px 9px;
+      border-radius: 5px;
+      font-size: 12px;
+      font-weight: 500;
+      cursor: pointer;
+      white-space: nowrap;
+      flex: none;
     }
 
-    .section-actions {
+    .seg-btn:hover {
+      color: var(--ink);
+      background: var(--bg-hover);
+    }
+
+    .seg-btn[aria-pressed="true"] {
+      background: var(--bg-active);
+      color: var(--ink);
+    }
+
+    .seg-btn[hidden] {
+      display: none;
+    }
+
+    .seg-num {
+      font-variant-numeric: tabular-nums;
+      color: var(--muted);
+      font-size: 11.5px;
+    }
+
+    .seg-btn[aria-pressed="true"] .seg-num {
+      color: var(--ink);
+    }
+
+    /* Warning strip for Tab 2 persistent warnings */
+    .warn-strip {
+      padding: 7px 18px;
+      background: var(--warn-bg);
+      border-bottom: 1px solid var(--warn-border);
+      color: var(--warn);
+      font-size: 12px;
       display: flex;
-      flex-wrap: wrap;
       align-items: center;
       gap: 8px;
     }
 
-    .table-note {
-      margin: 8px 0 0;
-      font-size: 12px;
-      color: var(--muted);
+    .warn-strip[hidden] {
+      display: none;
     }
 
-    /* Responsive table: no nested vertical scroll container on desktop */
+    /* Full-bleed Flatfile Workbook Grid */
     .table-wrap {
-      background: var(--surface);
-      border: 1px solid var(--line);
-      border-radius: var(--radius);
       overflow-x: auto;
-      overflow-y: visible;
       max-inline-size: 100%;
       container-type: inline-size;
+      flex: 1 0 auto;
     }
 
     table {
       width: 100%;
       border-collapse: separate;
       border-spacing: 0;
-      font-size: 13px;
-      min-width: 900px;
+      font-size: 12.5px;
+      min-width: 920px;
     }
 
     table.diff-table {
-      min-width: 760px;
-    }
-
-    th, td {
-      text-align: left;
-      padding: 8px 10px;
-      border-bottom: 1px solid var(--line);
-      vertical-align: top;
+      min-width: 720px;
     }
 
     thead th {
-      background: #eef1f3;
+      background: var(--bg-thead);
       color: var(--muted);
-      font-weight: 600;
-      font-size: 12px;
-      white-space: nowrap;
+      font-weight: 500;
+      font-size: 11.5px;
+      text-align: left;
+      padding: 7px 10px;
       border-bottom: 1px solid var(--line);
+      border-right: 1px solid var(--line);
+      white-space: nowrap;
+      vertical-align: middle;
     }
 
-    thead th:first-child {
-      position: sticky;
-      inset-inline-start: 0;
-      z-index: 4;
+    thead th:last-child {
+      border-right: 0;
+    }
+
+    thead th.col-num {
+      width: 42px;
+      text-align: right;
+      padding-right: 8px;
+      color: var(--subtle);
+    }
+
+    .th-inner {
+      display: inline-flex;
+      align-items: center;
+      gap: 7px;
+    }
+
+    .col-clean-pill {
+      appearance: none;
+      border: 1px solid var(--warn-border);
+      background: var(--warn-bg);
+      color: var(--warn);
+      border-radius: 999px;
+      padding: 1px 7px;
+      font-size: 10.5px;
+      font-weight: 600;
+      cursor: pointer;
+      line-height: 16px;
+    }
+
+    .col-clean-pill:hover {
+      filter: brightness(1.08);
+    }
+
+    .col-clean-pill[hidden] {
+      display: none;
+    }
+
+    tbody tr:hover td,
+    tbody tr:hover th {
+      background: var(--bg-hover);
+    }
+
+    tbody td,
+    tbody th {
+      padding: 0;
+      border-bottom: 1px solid var(--line);
+      border-right: 1px solid var(--line);
+      background: var(--bg-main);
+      vertical-align: middle;
+      text-align: left;
+    }
+
+    tbody td:last-child {
+      border-right: 0;
+    }
+
+    tbody td.row-num {
+      width: 42px;
+      padding: 0 8px;
+      text-align: right;
+      color: var(--subtle);
+      font-size: 11.5px;
+      font-variant-numeric: tabular-nums;
+      background: var(--bg-rail);
+      user-select: none;
     }
 
     tbody th {
       position: sticky;
       inset-inline-start: 0;
       z-index: 1;
-      background: var(--surface);
       font-weight: 600;
       font-variant-numeric: tabular-nums;
       white-space: nowrap;
-      border-right: 1px solid #eef1f4;
     }
 
-    tbody tr.has-err td,
-    tbody tr.has-err th {
-      background: #fff8f7;
+    /* Diff table cell padding */
+    table.diff-table tbody th,
+    table.diff-table tbody td {
+      padding: 8px 10px;
     }
 
-    tbody tr.has-warn td,
-    tbody tr.has-warn th {
-      background: #fffcf5;
-    }
-
-    tbody tr.is-new td,
-    tbody tr.is-new th {
-      background: #f5fbf9;
-    }
-
-    tbody tr.is-removed td,
-    tbody tr.is-removed th {
-      background: #f8f9fa;
-      color: var(--muted);
-    }
-
-    tbody tr:last-child td,
-    tbody tr:last-child th {
-      border-bottom: 0;
+    table.diff-table tbody td.row-num {
+      padding: 8px 8px;
     }
 
     .tabular {
@@ -533,37 +764,51 @@
       white-space: nowrap;
     }
 
-    /* Inline editable cell inputs (override generic input[type="text"] specificity) */
+    /* Flatfile cell-level highlights */
+    td.cell-err,
+    th.cell-err {
+      background: var(--err-bg) !important;
+      box-shadow: inset 0 0 0 1px var(--err-border);
+    }
+
+    td.cell-warn,
+    th.cell-warn {
+      background: var(--warn-bg) !important;
+      box-shadow: inset 0 0 0 1px var(--warn-border);
+    }
+
+    /* Inline cell inputs */
     input[type="text"].cell-input {
       width: 100%;
       min-width: 68px;
-      padding: 5px 6px;
-      border: 1px solid transparent;
-      border-radius: 6px;
+      height: 36px;
+      padding: 0 9px;
+      border: 0;
+      border-radius: 0;
       background: transparent;
-      font-size: 13px;
-      line-height: 1.35;
+      font-size: 12.5px;
+      line-height: 36px;
       color: inherit;
     }
 
-    input[type="text"].cell-input:hover {
-      border-color: var(--line);
-      background: var(--surface);
+    input[type="text"].cell-input::placeholder {
+      color: var(--subtle);
     }
 
     input[type="text"].cell-input:focus {
-      border-color: var(--brand);
-      background: var(--surface);
+      outline: 2px solid var(--focus);
+      outline-offset: -2px;
+      background: var(--bg-elev);
     }
 
     input[type="text"].cell-input.sku-input {
-      width: 82px;
+      width: 90px;
       font-weight: 600;
       font-variant-numeric: tabular-nums;
     }
 
     input[type="text"].cell-input.name-input {
-      min-width: 260px;
+      min-width: 240px;
     }
 
     input[type="text"].cell-input.brand-input {
@@ -575,98 +820,159 @@
     }
 
     input[type="text"].cell-input.price-input {
-      width: 98px;
+      width: 102px;
       text-align: right;
       font-variant-numeric: tabular-nums;
     }
 
     input[type="text"].cell-input.photo-input {
-      min-width: 150px;
+      min-width: 160px;
+      color: var(--muted);
     }
 
-    input[type="text"].cell-input.is-missing {
-      border-color: #e9c996;
-      background: #fffdf8;
-    }
-
-    input[type="text"].cell-input.is-invalid {
-      border-color: #e4a9a2;
-      background: #fff5f4;
+    /* Compact dot status column */
+    .status-cell {
+      padding: 5px 10px;
+      min-width: 175px;
     }
 
     .badges {
       display: flex;
       flex-wrap: wrap;
-      gap: 4px;
-      min-width: 170px;
+      gap: 4px 8px;
+      align-items: center;
     }
 
-    .badge {
-      display: inline-block;
-      padding: 2px 7px;
-      border-radius: 5px;
-      font-size: 11px;
-      font-weight: 600;
-      line-height: 1.45;
+    .status-item {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      font-size: 11.5px;
+      color: var(--muted);
       white-space: nowrap;
     }
 
-    .b-err { background: var(--err-soft); color: var(--err); }
-    .b-warn { background: var(--warn-soft); color: var(--warn); }
-    .b-ok { background: var(--brand-soft); color: var(--brand-dark); }
-    .b-muted { background: #eef1f4; color: var(--muted); }
+    .status-item.is-err { color: var(--err); }
+    .status-item.is-warn { color: var(--warn); }
+    .status-item.is-ok { color: var(--ok); }
 
     .row-del {
-      padding: 5px 9px;
-      font-size: 12px;
-      color: var(--muted);
-      border-color: transparent;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      width: 28px;
+      height: 28px;
+      margin: 0 auto;
+      padding: 0;
+      border: 0;
+      border-radius: 5px;
       background: transparent;
+      color: var(--subtle);
+      cursor: pointer;
+      font-size: 16px;
+      line-height: 1;
     }
 
-    .row-del:hover:not(:disabled) {
+    .row-del:hover {
+      background: var(--err-bg);
       color: var(--err);
-      border-color: #ecc4be;
-      background: var(--err-soft);
     }
 
-    /* Diff upload slots */
-    .diff-uploads {
-      display: grid;
-      grid-template-columns: repeat(2, minmax(0, 1fr));
-      gap: 10px;
-      margin-bottom: 10px;
-    }
-
-    .diff-slot {
-      margin-bottom: 0;
-      padding: 10px 14px;
-    }
-
-    .diff-slot .file-meta {
-      display: block;
-      font-size: 12px;
-      color: var(--brand-dark);
-      font-weight: 500;
-      margin-top: 4px;
-    }
-
-    .empty-row td {
+    .act-cell {
+      width: 44px;
       text-align: center;
-      padding: 28px 16px;
-      color: var(--muted);
+      padding: 0 4px;
     }
 
     .delta-up { color: var(--err); font-weight: 600; }
-    .delta-down { color: var(--brand); font-weight: 600; }
+    .delta-down { color: var(--ok); font-weight: 600; }
 
-    .note {
-      margin-top: 18px;
-      font-size: 12px;
+    .empty-row td {
+      text-align: center;
+      padding: 40px 16px;
       color: var(--muted);
-      max-width: 820px;
+      border-right: 0;
     }
 
+    /* Flatfile-style bottom summary footer */
+    .grid-footer {
+      margin-top: auto;
+      padding: 9px 18px;
+      border-top: 1px solid var(--line);
+      background: var(--bg-rail);
+      color: var(--muted);
+      font-size: 11.5px;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px 18px;
+      font-variant-numeric: tabular-nums;
+    }
+
+    .fill-stats {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 6px 14px;
+    }
+
+    .fill-stats strong {
+      color: var(--ink);
+      font-weight: 600;
+    }
+
+    /* Fullscreen Drag-and-Drop Overlay */
+    .drop-overlay {
+      position: fixed;
+      inset: 0;
+      z-index: 100;
+      background: rgba(10, 12, 16, 0.72);
+      backdrop-filter: blur(4px);
+      display: grid;
+      padding: 24px;
+      gap: 16px;
+      pointer-events: auto;
+    }
+
+    .drop-overlay[hidden] {
+      display: none;
+    }
+
+    .drop-overlay.is-dual {
+      grid-template-columns: 1fr 1fr;
+    }
+
+    .drop-zone-card {
+      border: 2px dashed var(--line-strong);
+      border-radius: 14px;
+      background: var(--bg-elev);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      text-align: center;
+      padding: 24px;
+      color: var(--ink);
+    }
+
+    .drop-zone-card.is-hot {
+      border-color: var(--focus);
+      background: var(--bg-hover);
+    }
+
+    .drop-zone-card strong {
+      font-size: 18px;
+      font-weight: 600;
+    }
+
+    .drop-zone-card span {
+      font-size: 13px;
+      color: var(--muted);
+    }
+
+    /* Responsive container stacked cards for narrow widths */
     @container (width < 680px) {
       table, table.diff-table {
         min-width: 0;
@@ -681,46 +987,57 @@
       }
 
       tbody tr {
-        margin: 10px;
+        margin: 10px 12px;
         border: 1px solid var(--line);
-        border-radius: 9px;
+        border-radius: 8px;
         overflow: hidden;
       }
 
+      tbody td.row-num {
+        display: none;
+      }
+
       tbody tr th,
-      tbody tr.has-err th,
-      tbody tr.has-warn th,
-      tbody tr.is-new th,
-      tbody tr.is-removed th {
+      tbody tr td.cell-err,
+      tbody tr td.cell-warn,
+      table.diff-table tbody tr th {
         position: static;
-        background: #eef1f3;
         border-right: 0;
+      }
+
+      tbody tr th,
+      table.diff-table tbody tr th {
+        background: var(--bg-thead);
         display: flex;
         justify-content: space-between;
         align-items: center;
         gap: 10px;
-        padding: 9px 12px;
+        padding: 7px 10px;
       }
 
-      tbody th::before {
+      tbody tr th::before {
         content: attr(data-label);
         font-size: 11px;
-        font-weight: 600;
+        font-weight: 500;
         color: var(--muted);
+        flex-shrink: 0;
       }
 
-      tbody td {
+      tbody td,
+      table.diff-table tbody td {
         display: grid;
-        grid-template-columns: 112px minmax(0, 1fr);
+        grid-template-columns: 106px minmax(0, 1fr);
         align-items: center;
         gap: 8px;
-        padding: 8px 12px;
+        padding: 6px 10px;
+        border-right: 0;
         white-space: normal;
       }
 
-      tbody td::before {
+      tbody td::before,
+      table.diff-table tbody td::before {
         content: attr(data-label) ": ";
-        font-size: 12px;
+        font-size: 11.5px;
         color: var(--muted);
         font-weight: 500;
       }
@@ -733,7 +1050,12 @@
         content: none;
       }
 
-      .cell-input,
+      tbody td.act-cell {
+        width: auto;
+        justify-items: start;
+      }
+
+      input[type="text"].cell-input,
       input[type="text"].cell-input.sku-input,
       input[type="text"].cell-input.name-input,
       input[type="text"].cell-input.brand-input,
@@ -742,92 +1064,95 @@
       input[type="text"].cell-input.photo-input {
         width: 100%;
         min-width: 0;
+        height: 32px;
+        line-height: 32px;
         text-align: left;
       }
 
-      input[type="text"].cell-input.sku-input {
-        max-width: 160px;
-      }
-
-      .badges {
+      .status-cell {
         min-width: 0;
       }
     }
 
-    @media (max-width: 860px) {
-      .ledger {
-        grid-template-columns: repeat(2, minmax(0, 1fr));
-      }
-
-      .ledger-item:nth-child(2n) {
-        border-right: 0;
-      }
-
-      .ledger-item:nth-child(-n+2) {
-        border-bottom: 1px solid var(--line);
-      }
-
-      .ledger.diff-ledger {
-        grid-template-columns: repeat(3, minmax(0, 1fr));
-      }
-
-      .ledger.diff-ledger .ledger-item:nth-child(2n) {
-        border-right: 1px solid var(--line);
-      }
-
-      .ledger.diff-ledger .ledger-item:nth-child(3n) {
-        border-right: 0;
-      }
-
-      .ledger.diff-ledger .ledger-item:nth-child(-n+3) {
-        border-bottom: 1px solid var(--line);
-      }
-
-      .diff-uploads {
+    @media (max-width: 900px) {
+      .app-shell {
         grid-template-columns: 1fr;
       }
-    }
 
-    @media (max-width: 560px) {
-      .wrap {
-        padding: 20px 12px 48px;
+      .sidebar {
+        position: static;
+        height: auto;
+        border-right: 0;
+        border-bottom: 1px solid var(--line);
+        padding: 10px 12px;
+        gap: 10px;
       }
 
       .tablist {
-        gap: 2px;
+        flex-direction: row;
+        gap: 4px;
       }
 
-      .tablist [role="tab"] {
-        padding: 8px 10px 9px;
-        font-size: 13px;
+      .nav-tab {
+        padding: 6px 8px;
+        font-size: 12.5px;
+        width: auto;
+        flex: 1 1 0;
       }
 
-      .topbar {
+      .nav-tab[aria-selected="true"]::before {
+        inset-block: auto 0;
+        inset-inline: 8px;
+        border-inline-start: 0;
+        border-block-end: 2px solid var(--ink);
+      }
+
+      .rail-files-grid {
+        display: flex;
         flex-wrap: wrap;
+        gap: 6px;
       }
 
-      .ledger.diff-ledger {
-        grid-template-columns: repeat(2, minmax(0, 1fr));
+      .rail-files-grid .side-btn,
+      .rail-files-grid .side-row {
+        width: auto;
       }
 
-      .ledger.diff-ledger .ledger-item:nth-child(3n) {
-        border-right: 1px solid var(--line);
+      .rail-foot {
+        margin-top: 0;
+        padding-top: 8px;
+        flex-direction: row;
+        justify-content: flex-end;
       }
 
-      .ledger.diff-ledger .ledger-item:nth-child(2n) {
-        border-right: 0;
+      .theme-btn {
+        width: auto;
+        gap: 8px;
       }
 
-      .ledger.diff-ledger .ledger-item:nth-child(-n+4) {
-        border-bottom: 1px solid var(--line);
+      .stage-inner {
+        min-height: 0;
+      }
+
+      .stage-header,
+      .stage-toolbar,
+      .grid-footer,
+      .warn-strip {
+        padding-inline: 12px;
+      }
+
+      .header-status {
+        max-width: 100%;
+        white-space: normal;
       }
 
       .search-input {
-        min-width: 100%;
+        width: 100%;
+        min-width: 180px;
       }
 
-      .tool-group {
-        width: 100%;
+      .drop-overlay.is-dual {
+        grid-template-columns: 1fr;
       }
     }
 
@@ -841,194 +1166,268 @@
   </style>
 </head>
 <body>
-  <main class="wrap">
-    <div class="topbar">
-      <a class="back" href="../index.html">Назад к портфолио</a>
-      <span class="local-tag">Работает локально в браузере</span>
-    </div>
-
-    <header>
-      <h1>Аудит и сверка прайс-листов</h1>
-      <p class="lead">Открывает Excel (.xlsx, .xls, .ods) и CSV в кодировках UTF-8 и Windows-1251, ищет дубли и ошибки заполнения, позволяет править ячейки прямо в таблице, сверяет старый и новый прайс и выгружает готовый отчет.</p>
-    </header>
-
-    <div class="tabs">
-      <div class="tablist" role="tablist" focusgroup="tablist nomemory" aria-label="Режимы работы">
-        <button type="button" role="tab" id="tab-audit" aria-selected="true" focusgroupstart>Проверка и очистка прайса</button>
-        <button type="button" role="tab" id="tab-diff" aria-selected="false" tabindex="-1">Сверка двух прайсов</button>
+  <div class="app-shell">
+    <aside class="sidebar" aria-label="Навигация и файлы">
+      <div class="rail-head">
+        <a class="back-link" href="../index.html">
+          <svg width="14" height="14" viewBox="0 0 16 16" fill="none" aria-hidden="true">
+            <path d="M9.5 3.5L5 8l4.5 4.5" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/>
+          </svg>
+          Портфолио
+        </a>
+        <div class="brand-row">
+          <span class="brand-title">
+            <span class="brand-mark" aria-hidden="true">
+              <svg width="12" height="12" viewBox="0 0 16 16" fill="none">
+                <path d="M2.5 4h11M2.5 8h11M2.5 12h7" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/>
+              </svg>
+            </span>
+            Прайс-студия
+          </span>
+          <span class="local-pill">Локально</span>
+        </div>
       </div>
 
+      <div class="rail-group">
+        <div class="rail-label">Рабочие листы</div>
+        <div class="tablist" role="tablist" focusgroup="tablist nomemory" aria-orientation="vertical" aria-label="Режимы работы">
+          <button type="button" role="tab" class="nav-tab" id="tab-audit" aria-selected="true" focusgroupstart>
+            <span class="nav-tab-left">
+              <span class="dot is-err" id="navAuditDot" aria-hidden="true"></span>
+              <span>Проверка прайса</span>
+            </span>
+            <span class="nav-count has-err" id="navAuditCount">3</span>
+          </button>
+          <button type="button" role="tab" class="nav-tab" id="tab-diff" aria-selected="false" tabindex="-1">
+            <span class="nav-tab-left">
+              <span class="dot is-ok" id="navDiffDot" aria-hidden="true"></span>
+              <span>Сверка прайсов</span>
+            </span>
+            <span class="nav-count" id="navDiffCount">8</span>
+          </button>
+        </div>
+      </div>
+
+      <!-- Audit sidebar files -->
+      <div class="rail-group" id="sideAuditFiles">
+        <div class="rail-label">Файлы</div>
+        <div class="rail-files-grid">
+          <label class="side-btn primary-side">Загрузить .xlsx / CSV<input id="auditFileInput" type="file" accept=".xlsx,.xls,.ods,.csv,.tsv,.txt"></label>
+          <div class="side-row">
+            <button type="button" class="side-btn compact" id="downloadDemoAuditBtn">Демо .xlsx</button>
+            <button type="button" class="side-btn compact" id="resetBtn">Сброс</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- Audit sidebar export -->
+      <div class="rail-group" id="sideAuditExport">
+        <div class="rail-label">Экспорт</div>
+        <div class="rail-files-grid">
+          <button type="button" class="side-btn" id="exportCleanXlsxBtn">Чистый .xlsx</button>
+          <button type="button" class="side-btn" id="exportAuditReportBtn">Отчет .xlsx (2 листа)</button>
+          <button type="button" class="side-btn" id="exportCleanCsvBtn">Чистый CSV (UTF-8)</button>
+        </div>
+      </div>
+
+      <!-- Diff sidebar files -->
+      <div class="rail-group" id="sideDiffFiles" hidden>
+        <div class="rail-label">Файлы сверки</div>
+        <div class="rail-files-grid">
+          <label class="side-btn stack">
+            <span>Старый прайс (было)</span>
+            <span class="btn-sub" id="oldMeta">Демо-данные: 12 позиций</span>
+            <input id="oldFileInput" type="file" accept=".xlsx,.xls,.ods,.csv,.tsv,.txt">
+          </label>
+          <label class="side-btn stack">
+            <span>Новый прайс (стало)</span>
+            <span class="btn-sub" id="newMeta">Демо-данные: 13 позиций</span>
+            <input id="newFileInput" type="file" accept=".xlsx,.xls,.ods,.csv,.tsv,.txt">
+          </label>
+          <div class="side-row">
+            <button type="button" class="side-btn compact" id="downloadDemoOldBtn">Старый .xlsx</button>
+            <button type="button" class="side-btn compact" id="downloadDemoNewBtn">Новый .xlsx</button>
+          </div>
+          <button type="button" class="side-btn compact" id="resetDiffDemoBtn">Загрузить демо-пару</button>
+        </div>
+      </div>
+
+      <!-- Diff sidebar export -->
+      <div class="rail-group" id="sideDiffExport" hidden>
+        <div class="rail-label">Экспорт</div>
+        <div class="rail-files-grid">
+          <button type="button" class="side-btn primary-side" id="exportDiffXlsxBtn">Сверка .xlsx (2 листа)</button>
+        </div>
+      </div>
+
+      <div class="rail-foot">
+        <button type="button" class="theme-btn" id="themeToggleBtn" aria-label="Переключить тему">
+          <span class="theme-btn-inner">
+            <svg id="themeIcon" width="14" height="14" viewBox="0 0 16 16" fill="none" aria-hidden="true">
+              <circle cx="8" cy="8" r="3.2" stroke="currentColor" stroke-width="1.4"/>
+              <path d="M8 1.5v1.6M8 12.9v1.6M1.5 8h1.6M12.9 8h1.6M3.4 3.4l1.1 1.1M11.5 11.5l1.1 1.1M12.6 3.4l-1.1 1.1M4.5 11.5l-1.1 1.1" stroke="currentColor" stroke-width="1.3" stroke-linecap="round"/>
+            </svg>
+            <span id="themeLabel">Светлая тема</span>
+          </span>
+        </button>
+      </div>
+    </aside>
+
+    <main class="main-stage">
+      <!-- Tab 1: Audit -->
       <div role="tabpanel" id="panel-audit" aria-labelledby="tab-audit">
-        <div class="panel-inner">
-          <div class="dropzone" id="auditDropzone">
-            <div class="dropzone-copy">
-              <strong>Перетащите файл каталога сюда или выберите с диска</strong>
-              <span>Поддерживаются .xlsx, .xls, .ods, .csv и .tsv. Колонки определяются по русским и английским заголовкам.</span>
+        <div class="stage-inner">
+          <div class="stage-header">
+            <div class="breadcrumb">
+              <span class="crumb-root">Прайс-студия</span>
+              <span class="crumb-sep">/</span>
+              <span class="crumb-cur">Проверка прайса</span>
+              <span class="source-pill" id="auditSourcePill">Демо-каталог</span>
             </div>
-            <div class="dropzone-actions">
-              <label class="file-btn">Загрузить файл<input id="auditFileInput" type="file" accept=".xlsx,.xls,.ods,.csv,.tsv,.txt"></label>
-              <button type="button" id="downloadDemoAuditBtn">Скачать демо .xlsx</button>
+            <div class="header-status" id="auditStatus" role="status" aria-live="polite">
+              Перетащите .xlsx или CSV в окно либо правьте ячейки прямо в таблице.
             </div>
           </div>
 
-          <div class="status-bar" id="auditStatus" role="status" aria-live="polite">
-            Загружен демонстрационный каталог (14 позиций). Все правки и проверка происходят в браузере.
-          </div>
-
-          <section class="ledger" aria-label="Сводка проверки">
-            <div class="ledger-item"><div class="ledger-num" id="sTotal">0</div><div class="ledger-lbl">Всего строк</div></div>
-            <div class="ledger-item is-err"><div class="ledger-num" id="sErr">0</div><div class="ledger-lbl">С критичными ошибками</div></div>
-            <div class="ledger-item is-warn"><div class="ledger-num" id="sWarn">0</div><div class="ledger-lbl">Требуют проверки</div></div>
-            <div class="ledger-item is-ok"><div class="ledger-num" id="sOk">0</div><div class="ledger-lbl">Готовы к выгрузке</div></div>
-          </section>
-
-          <div class="toolbar">
+          <div class="stage-toolbar">
             <div class="tool-group">
-              <button type="button" class="primary" id="fixFormatBtn">Починить цены и пробелы</button>
-              <button type="button" id="removeDupesBtn">Удалить полные дубли</button>
-              <button type="button" id="undoBtn" disabled>Отменить</button>
-              <button type="button" id="addRowBtn">+ Добавить строку</button>
-              <button type="button" id="resetBtn">Сбросить к демо</button>
+              <div class="search-wrap">
+                <svg class="search-icon" width="13" height="13" viewBox="0 0 16 16" fill="none" aria-hidden="true">
+                  <circle cx="7" cy="7" r="4.5" stroke="currentColor" stroke-width="1.5"/>
+                  <path d="M10.5 10.5L13.5 13.5" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/>
+                </svg>
+                <input type="search" class="search-input" id="auditSearch" placeholder="Поиск по артикулу, названию, бренду" aria-label="Поиск по таблице">
+              </div>
+              <button type="button" class="tool-btn accent" id="fixFormatBtn">Починить цены и пробелы</button>
+              <button type="button" class="tool-btn" id="removeDupesBtn">Удалить полные дубли</button>
+              <button type="button" class="tool-btn" id="undoBtn" disabled>Отменить</button>
+              <button type="button" class="tool-btn" id="addRowBtn">+ Строка</button>
             </div>
-            <div class="tool-group">
-              <input type="search" class="search-input" id="auditSearch" placeholder="Поиск по артикулу, названию, бренду" aria-label="Поиск по таблице">
-              <select id="auditFilter" aria-label="Фильтр строк">
-                <option value="all">Все строки</option>
-                <option value="issues">С ошибками и предупреждениями</option>
-                <option value="err">Только критичные ошибки</option>
-                <option value="ok">Только чистые</option>
-              </select>
+
+            <div class="seg-bar" role="group" aria-label="Фильтр строк" id="auditSegBar">
+              <button type="button" class="seg-btn" data-filter="all" aria-pressed="true">Все <span class="seg-num" id="sTotal">0</span></button>
+              <button type="button" class="seg-btn" data-filter="err" aria-pressed="false"><span class="dot is-err" aria-hidden="true"></span>Ошибки <span class="seg-num" id="sErr">0</span></button>
+              <button type="button" class="seg-btn" data-filter="warn" aria-pressed="false"><span class="dot is-warn" aria-hidden="true"></span>Проверить <span class="seg-num" id="sWarn">0</span></button>
+              <button type="button" class="seg-btn" data-filter="ok" aria-pressed="false"><span class="dot is-ok" aria-hidden="true"></span>Чистые <span class="seg-num" id="sOk">0</span></button>
             </div>
           </div>
 
-          <div class="section-head">
-            <div class="section-meta">
-              <h2 id="auditTableTitle">Таблица каталога</h2>
-              <span id="auditShowing">Показано: 0</span>
-            </div>
-            <div class="section-actions">
-              <button type="button" class="primary" id="exportCleanXlsxBtn">Скачать чистый .xlsx</button>
-              <button type="button" id="exportAuditReportBtn">Отчет .xlsx</button>
-              <button type="button" id="exportCleanCsvBtn">CSV</button>
-            </div>
-          </div>
-
-          <div tabindex="0" role="region" aria-labelledby="auditTableTitle" class="table-wrap">
+          <div tabindex="0" role="region" aria-label="Таблица каталога" class="table-wrap">
             <table>
               <thead>
                 <tr>
+                  <th scope="col" class="col-num">#</th>
                   <th scope="col">Артикул</th>
                   <th scope="col">Название товара</th>
                   <th scope="col">Бренд</th>
                   <th scope="col">Вес / объем</th>
-                  <th scope="col">Цена, ₽</th>
+                  <th scope="col">
+                    <span class="th-inner">
+                      Цена, ₽
+                      <button type="button" class="col-clean-pill" id="colCleanPriceBtn" title="Очистить пробелы и формат цен" hidden>Чистить</button>
+                    </span>
+                  </th>
                   <th scope="col">Фото (URL)</th>
-                  <th scope="col">Проверка</th>
-                  <th scope="col">Действие</th>
+                  <th scope="col">Статус</th>
+                  <th scope="col" style="width:44px;text-align:center;" aria-label="Удалить"></th>
                 </tr>
               </thead>
               <tbody id="auditTbody"></tbody>
             </table>
           </div>
 
-          <p class="table-note">Файлы сохраняются локально без отправки на сервер. CSV пишется в UTF-8 с BOM и защитой от формул.</p>
+          <footer class="grid-footer">
+            <div class="fill-stats" id="auditFillStats"></div>
+            <span>Данные обрабатываются локально. CSV выгружается в UTF-8 с BOM.</span>
+          </footer>
         </div>
       </div>
 
+      <!-- Tab 2: Diff -->
       <div role="tabpanel" id="panel-diff" aria-labelledby="tab-diff" hidden="until-found">
-        <div class="panel-inner">
-          <div class="diff-uploads">
-            <div class="dropzone diff-slot" id="oldDropzone">
-              <div class="dropzone-copy">
-                <strong>Старый прайс (было)</strong>
-                <span>Файл .xlsx, .xls, .ods или .csv</span>
-                <span class="file-meta" id="oldMeta">Демо-данные: 12 позиций</span>
-              </div>
-              <label class="file-btn secondary">Выбрать<input id="oldFileInput" type="file" accept=".xlsx,.xls,.ods,.csv,.tsv,.txt"></label>
+        <div class="stage-inner">
+          <div class="stage-header">
+            <div class="breadcrumb">
+              <span class="crumb-root">Прайс-студия</span>
+              <span class="crumb-sep">/</span>
+              <span class="crumb-cur">Сверка прайсов</span>
+              <span class="source-pill" id="diffSourcePill">Демо-пара</span>
             </div>
-
-            <div class="dropzone diff-slot" id="newDropzone">
-              <div class="dropzone-copy">
-                <strong>Новый прайс (стало)</strong>
-                <span>Файл .xlsx, .xls, .ods или .csv</span>
-                <span class="file-meta" id="newMeta">Демо-данные: 13 позиций</span>
-              </div>
-              <label class="file-btn secondary">Выбрать<input id="newFileInput" type="file" accept=".xlsx,.xls,.ods,.csv,.tsv,.txt"></label>
+            <div class="header-status" id="diffStatus" role="status" aria-live="polite">
+              Сравнение старого и нового прайса по артикулу. Перетащите файл в окно для замены.
             </div>
           </div>
 
-          <div class="status-bar" id="diffStatus" role="status" aria-live="polite">
-            Загружена демонстрационная пара прайсов. Поменяйте порог скачка или загрузите свои файлы.
-          </div>
-          <div class="status-bar is-warn" id="diffWarnings" role="status" aria-live="polite" hidden></div>
-
-          <section class="ledger diff-ledger" aria-label="Сводка сверки">
-            <div class="ledger-item is-err"><div class="ledger-num" id="dUp">0</div><div class="ledger-lbl">Подорожали</div></div>
-            <div class="ledger-item is-ok"><div class="ledger-num" id="dDown">0</div><div class="ledger-lbl">Подешевели</div></div>
-            <div class="ledger-item is-warn"><div class="ledger-num" id="dJump">0</div><div class="ledger-lbl" id="dJumpLbl">Резкие скачки (от 15%)</div></div>
-            <div class="ledger-item is-ok"><div class="ledger-num" id="dNew">0</div><div class="ledger-lbl">Новые</div></div>
-            <div class="ledger-item is-warn"><div class="ledger-num" id="dRemoved">0</div><div class="ledger-lbl">Пропали</div></div>
-            <div class="ledger-item"><div class="ledger-num" id="dSame">0</div><div class="ledger-lbl">Без изменений</div></div>
-          </section>
-
-          <div class="toolbar">
+          <div class="stage-toolbar">
             <div class="tool-group">
-              <button type="button" id="resetDiffDemoBtn">Загрузить демо-пару</button>
-              <button type="button" id="downloadDemoOldBtn">Старый .xlsx</button>
-              <button type="button" id="downloadDemoNewBtn">Новый .xlsx</button>
+              <div class="search-wrap">
+                <svg class="search-icon" width="13" height="13" viewBox="0 0 16 16" fill="none" aria-hidden="true">
+                  <circle cx="7" cy="7" r="4.5" stroke="currentColor" stroke-width="1.5"/>
+                  <path d="M10.5 10.5L13.5 13.5" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/>
+                </svg>
+                <input type="search" class="search-input" id="diffSearch" placeholder="Поиск по артикулу или названию" aria-label="Поиск по сверке">
+              </div>
               <label class="threshold-field" for="jumpThreshold">
-                <span>Порог скачка, %</span>
-                <input type="number" id="jumpThreshold" min="1" max="200" step="any" value="15">
+                <span id="dJumpLbl">Резкие скачки (от 15%)</span>
+                <input type="number" id="jumpThreshold" min="1" max="200" step="any" value="15" aria-label="Порог резкого скачка в процентах">
               </label>
             </div>
-            <div class="tool-group">
-              <input type="search" class="search-input" id="diffSearch" placeholder="Поиск по артикулу или названию" aria-label="Поиск по сверке">
-              <select id="diffFilter" aria-label="Фильтр сверки">
-                <option value="all">Все позиции</option>
-                <option value="changed">Только изменения</option>
-                <option value="up">Подорожали</option>
-                <option value="down">Подешевели</option>
-                <option value="jump">Резкие скачки</option>
-                <option value="new">Новые</option>
-                <option value="removed">Пропали</option>
-                <option value="invalid">Некорректная цена</option>
-                <option value="same">Без изменений</option>
-              </select>
+
+            <div class="seg-bar" role="group" aria-label="Фильтр сверки" id="diffSegBar">
+              <button type="button" class="seg-btn" data-dfilter="all" aria-pressed="true">Все <span class="seg-num" id="dTotal">0</span></button>
+              <button type="button" class="seg-btn" data-dfilter="up" aria-pressed="false"><span class="dot is-err" aria-hidden="true"></span>Выросли <span class="seg-num" id="dUp">0</span></button>
+              <button type="button" class="seg-btn" data-dfilter="down" aria-pressed="false"><span class="dot is-ok" aria-hidden="true"></span>Снизились <span class="seg-num" id="dDown">0</span></button>
+              <button type="button" class="seg-btn" data-dfilter="jump" aria-pressed="false"><span class="dot is-warn" aria-hidden="true"></span>Скачки <span class="seg-num" id="dJump">0</span></button>
+              <button type="button" class="seg-btn" data-dfilter="new" aria-pressed="false">Новые <span class="seg-num" id="dNew">0</span></button>
+              <button type="button" class="seg-btn" data-dfilter="removed" aria-pressed="false">Пропали <span class="seg-num" id="dRemoved">0</span></button>
+              <button type="button" class="seg-btn" data-dfilter="invalid" id="dInvalidBtn" aria-pressed="false" hidden><span class="dot is-warn" aria-hidden="true"></span>Ошибки <span class="seg-num" id="dInvalid">0</span></button>
+              <button type="button" class="seg-btn" data-dfilter="same" aria-pressed="false">Без изм. <span class="seg-num" id="dSame">0</span></button>
             </div>
           </div>
 
-          <div class="section-head">
-            <div class="section-meta">
-              <h2 id="diffTableTitle">Результат сверки</h2>
-              <span id="diffShowing">Показано: 0</span>
-            </div>
-            <div class="section-actions">
-              <span>2 листа: Изменения и Полная сверка</span>
-              <button type="button" class="primary" id="exportDiffXlsxBtn">Скачать сверку .xlsx</button>
-            </div>
-          </div>
+          <div class="warn-strip" id="diffWarnings" role="status" aria-live="polite" hidden></div>
 
-          <div tabindex="0" role="region" aria-labelledby="diffTableTitle" class="table-wrap">
+          <div tabindex="0" role="region" aria-label="Результат сверки" class="table-wrap">
             <table class="diff-table">
               <thead>
                 <tr>
+                  <th scope="col" class="col-num">#</th>
                   <th scope="col">Артикул</th>
                   <th scope="col">Название товара</th>
-                  <th scope="col">Было, ₽</th>
-                  <th scope="col">Стало, ₽</th>
-                  <th scope="col">Разница</th>
+                  <th scope="col" style="text-align:right;">Было, ₽</th>
+                  <th scope="col" style="text-align:right;">Стало, ₽</th>
+                  <th scope="col" style="text-align:right;">Разница</th>
                   <th scope="col">Статус</th>
                 </tr>
               </thead>
               <tbody id="diffTbody"></tbody>
             </table>
           </div>
+
+          <footer class="grid-footer">
+            <div class="fill-stats" id="diffShowing">Показано: 0</div>
+            <span>В отчете .xlsx два листа: «Изменения» и «Полная сверка».</span>
+          </footer>
         </div>
       </div>
-    </div>
+    </main>
+  </div>
 
-    <p class="note">Все товары и цены в демо-примере выдуманы. Библиотека SheetJS подключена локально, поэтому чтение и создание файлов Excel работают без внешних сервисов. Данные не покидают браузер.</p>
-  </main>
+  <!-- Fullscreen drag-and-drop overlay -->
+  <div class="drop-overlay" id="dropOverlay" hidden>
+    <div class="drop-zone-card" id="dropCardSingle">
+      <strong>Отпустите файл для проверки</strong>
+      <span>Поддерживаются .xlsx, .xls, .ods, .csv и .tsv (UTF-8 и Windows-1251)</span>
+    </div>
+    <div class="drop-zone-card" id="dropCardOld" hidden>
+      <strong>Старый прайс (было)</strong>
+      <span>Загрузить файл как базовую версию для сверки</span>
+    </div>
+    <div class="drop-zone-card" id="dropCardNew" hidden>
+      <strong>Новый прайс (стало)</strong>
+      <span>Загрузить файл как обновленную версию для сверки</span>
+    </div>
+  </div>
 
   <script>
     const SAMPLE_CATALOG = [
@@ -1167,10 +1566,8 @@
           cleaned = cleaned.replace(/,/g, '');
         }
       } else if (/^[-+]?[1-9]\d{0,2}(,\d{3})+$/.test(cleaned)) {
-        // US/Excel integer thousands separator: 1,490 or 1,250,000
         cleaned = cleaned.replace(/,/g, '');
       } else if (/^[-+]?[1-9]\d{0,2}(\.\d{3}){2,}$/.test(cleaned)) {
-        // EU multi-group integer thousands separator: 1.234.567
         cleaned = cleaned.replace(/\./g, '');
       } else if (hasComma) {
         cleaned = cleaned.replace(',', '.');
@@ -1470,30 +1867,53 @@
       XLSX.writeFile(wb, filename);
     }
 
-    function setStatus(el, text, tone = '') {
+    function setHeaderStatus(el, text, tone = '') {
       el.textContent = text;
-      el.className = 'status-bar' + (tone ? ` is-${tone}` : '');
+      el.title = text;
+      el.className = 'header-status' + (tone ? ` is-${tone}` : '');
     }
 
-    function bindDropzone(el, onFile) {
-      const stop = e => { e.preventDefault(); e.stopPropagation(); };
-      el.addEventListener('dragenter', e => { stop(e); el.classList.add('is-over'); });
-      el.addEventListener('dragover', e => { stop(e); el.classList.add('is-over'); });
-      el.addEventListener('dragleave', e => {
-        stop(e);
-        if (!el.contains(e.relatedTarget)) el.classList.remove('is-over');
-      });
-      el.addEventListener('drop', e => {
-        stop(e);
-        el.classList.remove('is-over');
-        const file = e.dataTransfer?.files?.[0];
-        if (file) onFile(file);
-      });
+    // ---------- Theme Toggle (dark Linear default, light Flatfile option) ----------
+    const themeMeta = document.querySelector('meta[name="color-scheme"]');
+    const themeToggleBtn = document.getElementById('themeToggleBtn');
+    const themeLabel = document.getElementById('themeLabel');
+    const themeIcon = document.getElementById('themeIcon');
+
+    function syncThemeUI() {
+      const isLight = themeMeta.content === 'light';
+      themeLabel.textContent = isLight ? 'Темная тема' : 'Светлая тема';
+      themeIcon.innerHTML = isLight
+        ? '<path d="M12.5 9.8A5 5 0 016.2 3.5a5.5 5.5 0 106.3 6.3z" stroke="currentColor" stroke-width="1.4" stroke-linejoin="round"/>'
+        : '<circle cx="8" cy="8" r="3.2" stroke="currentColor" stroke-width="1.4"/><path d="M8 1.5v1.6M8 12.9v1.6M1.5 8h1.6M12.9 8h1.6M3.4 3.4l1.1 1.1M11.5 11.5l1.1 1.1M12.6 3.4l-1.1 1.1M4.5 11.5l-1.1 1.1" stroke="currentColor" stroke-width="1.3" stroke-linecap="round"/>';
     }
 
-    // ---------- Tabs (accessible, focusgroup + roving fallback + beforematch) ----------
+    themeToggleBtn.addEventListener('click', () => {
+      const next = themeMeta.content === 'light' ? 'dark' : 'light';
+      themeMeta.content = next;
+      try { localStorage.setItem('catalog-tool-theme', next); } catch {}
+      syncThemeUI();
+    });
+    window.addEventListener('storage', e => {
+      if (e.key === 'catalog-tool-theme' && (e.newValue === 'light' || e.newValue === 'dark')) {
+        themeMeta.content = e.newValue;
+        syncThemeUI();
+      }
+    });
+    syncThemeUI();
+
+    // ---------- Tabs (accessible, vertical on desktop) ----------
     const tabs = Array.from(document.querySelectorAll('.tablist [role="tab"]'));
     const panels = Array.from(document.querySelectorAll('[role="tabpanel"]'));
+    let activeMode = 'audit';
+
+    function syncSidebarForMode(mode) {
+      activeMode = mode;
+      const isAudit = mode === 'audit';
+      document.getElementById('sideAuditFiles').hidden = !isAudit;
+      document.getElementById('sideAuditExport').hidden = !isAudit;
+      document.getElementById('sideDiffFiles').hidden = isAudit;
+      document.getElementById('sideDiffExport').hidden = isAudit;
+    }
 
     function selectTab(selectedTab, shouldFocus = false) {
       for (const t of tabs) {
@@ -1504,13 +1924,10 @@
       }
       for (const p of panels) {
         const active = p.getAttribute('aria-labelledby') === selectedTab.id;
-        if (active) {
-          p.removeAttribute('hidden');
-        } else {
-          p.hidden = 'until-found';
-        }
+        if (active) p.removeAttribute('hidden');
+        else p.hidden = 'until-found';
       }
-      selectedTab.scrollIntoView({ block: 'nearest', inline: 'nearest' });
+      syncSidebarForMode(selectedTab.id === 'tab-diff' ? 'diff' : 'audit');
       if (shouldFocus) selectedTab.focus();
     }
 
@@ -1518,8 +1935,8 @@
       tab.addEventListener('click', () => selectTab(tab));
       tab.addEventListener('keydown', e => {
         let nextIdx = -1;
-        if (e.key === 'ArrowRight') nextIdx = (idx + 1) % tabs.length;
-        else if (e.key === 'ArrowLeft') nextIdx = (idx - 1 + tabs.length) % tabs.length;
+        if (e.key === 'ArrowRight' || e.key === 'ArrowDown') nextIdx = (idx + 1) % tabs.length;
+        else if (e.key === 'ArrowLeft' || e.key === 'ArrowUp') nextIdx = (idx - 1 + tabs.length) % tabs.length;
         else if (e.key === 'Home') nextIdx = 0;
         else if (e.key === 'End') nextIdx = tabs.length - 1;
         if (nextIdx >= 0) {
@@ -1531,8 +1948,7 @@
 
     panels.forEach(panel => {
       panel.addEventListener('beforematch', () => {
-        const tabId = panel.getAttribute('aria-labelledby');
-        const tab = document.getElementById(tabId);
+        const tab = document.getElementById(panel.getAttribute('aria-labelledby'));
         if (tab) selectTab(tab);
       });
     });
@@ -1541,10 +1957,12 @@
     let auditRows = cloneRows(SAMPLE_CATALOG);
     let undoStack = [];
     let auditResults = [];
+    let auditFilter = 'all';
 
     const auditTbody = document.getElementById('auditTbody');
     const auditStatus = document.getElementById('auditStatus');
     const undoBtn = document.getElementById('undoBtn');
+    const colCleanPriceBtn = document.getElementById('colCleanPriceBtn');
 
     function pushUndo() {
       undoStack.push(cloneRows(auditRows));
@@ -1565,8 +1983,18 @@
       const seenSku = new Set();
       return data.map((r, index) => {
         const issues = [];
+        const fieldTips = {};
         const badFields = new Set();
         const warnFields = new Set();
+
+        const addIssue = (level, text, field) => {
+          issues.push({ level, text });
+          if (field) {
+            if (level === 'err') badFields.add(field);
+            else warnFields.add(field);
+            fieldTips[field] = fieldTips[field] ? `${fieldTips[field]}; ${text}` : text;
+          }
+        };
 
         const sk = normalizeText(r.sku);
         const nameNorm = normalizeText(r.name);
@@ -1574,74 +2002,64 @@
         const weightNorm = normalizeText(r.weight);
         const cardKey = normalizeText(`${r.brand} ${r.name} ${r.weight}`);
 
-        if (!sk) {
-          issues.push({ level: 'err', text: 'Нет артикула' });
-          badFields.add('sku');
-        } else if (skuCounts.get(sk) > 1 && seenSku.has(sk)) {
-          issues.push({ level: 'err', text: 'Дубль артикула' });
-          badFields.add('sku');
-        }
+        if (!sk) addIssue('err', 'Нет артикула', 'sku');
+        else if (skuCounts.get(sk) > 1 && seenSku.has(sk)) addIssue('err', 'Дубль артикула', 'sku');
         if (sk) seenSku.add(sk);
 
-        if (!nameNorm) {
-          issues.push({ level: 'err', text: 'Пустое название' });
-          badFields.add('name');
-        }
+        if (!nameNorm) addIssue('err', 'Пустое название', 'name');
 
         const priceInfo = parsePriceDetails(r.price);
         if (priceInfo.isEmpty || !Number.isFinite(priceInfo.num) || priceInfo.num <= 0) {
-          issues.push({ level: 'err', text: 'Некорректная цена' });
-          badFields.add('price');
+          addIssue('err', 'Некорректная цена', 'price');
         } else {
-          if (priceInfo.isDirtyFormat) {
-            issues.push({ level: 'warn', text: 'Нечисловой формат цены' });
-            warnFields.add('price');
-          }
-          if (priceInfo.num >= 50000) {
-            issues.push({ level: 'warn', text: 'Подозрительно высокая цена' });
-            warnFields.add('price');
-          }
+          if (priceInfo.isDirtyFormat) addIssue('warn', 'Нечисловой формат цены', 'price');
+          if (priceInfo.num >= 50000) addIssue('warn', 'Подозрительно высокая цена', 'price');
         }
 
-        const hasExtraSpaces = ['sku', 'name', 'brand', 'weight', 'price', 'photo'].some(k => {
+        const spaceFields = ['sku', 'name', 'brand', 'weight', 'price', 'photo'].filter(k => {
           const val = String(r[k] ?? '');
           return val !== collapseSpaces(val);
         });
-        if (hasExtraSpaces) {
+        if (spaceFields.length) {
           issues.push({ level: 'warn', text: 'Лишние пробелы' });
+          for (const f of spaceFields) {
+            if (f !== 'price' || !priceInfo.isDirtyFormat) {
+              warnFields.add(f);
+              fieldTips[f] = fieldTips[f] ? `${fieldTips[f]}; Лишние пробелы` : 'Лишние пробелы';
+            }
+          }
         }
 
         if (sk && skuCounts.get(sk) === 1 && cardKey && cardCounts.get(cardKey) > 1) {
-          issues.push({ level: 'warn', text: 'Похож на дубль карточки' });
-          warnFields.add('name');
+          addIssue('warn', 'Похож на дубль карточки', 'name');
         }
-        if (!brandNorm) {
-          issues.push({ level: 'warn', text: 'Не указан бренд' });
-          warnFields.add('brand');
-        }
-        if (!weightNorm) {
-          issues.push({ level: 'warn', text: 'Нет веса или объема' });
-          warnFields.add('weight');
-        }
-        if (!String(r.photo ?? '').trim()) {
-          issues.push({ level: 'warn', text: 'Нет ссылки на фото' });
-          warnFields.add('photo');
-        } else if (!isValidPhotoUrl(r.photo)) {
-          issues.push({ level: 'warn', text: 'Некорректная ссылка на фото' });
-          warnFields.add('photo');
-        }
+        if (!brandNorm) addIssue('warn', 'Не указан бренд', 'brand');
+        if (!weightNorm) addIssue('warn', 'Нет веса или объема', 'weight');
+        if (!String(r.photo ?? '').trim()) addIssue('warn', 'Нет ссылки на фото', 'photo');
+        else if (!isValidPhotoUrl(r.photo)) addIssue('warn', 'Некорректная ссылка на фото', 'photo');
 
         const status = issues.some(i => i.level === 'err') ? 'err' : issues.length ? 'warn' : 'ok';
-        return { index, row: r, issues, status, badFields, warnFields };
+        return { index, row: r, issues, status, badFields, warnFields, fieldTips };
       });
     }
 
     function renderBadges(issues) {
-      if (!issues.length) return '<span class="badge b-ok">Готово</span>';
-      return issues.map(i => `<span class="badge b-${i.level}">${escapeHtml(i.text)}</span>`).join('');
+      if (!issues.length) {
+        return '<span class="status-item is-ok"><span class="dot is-ok" aria-hidden="true"></span>Готово</span>';
+      }
+      return issues.map(i => `<span class="status-item is-${i.level}"><span class="dot is-${i.level}" aria-hidden="true"></span>${escapeHtml(i.text)}</span>`).join('');
     }
 
-    function updateAuditCounters() {
+    function countDirtyFormatRows() {
+      let n = 0;
+      for (const r of auditRows) {
+        const p = parsePriceDetails(r.price);
+        if (p.isDirtyFormat || String(r.price ?? '').trim() !== String(r.price ?? '')) n++;
+      }
+      return n;
+    }
+
+    function updateAuditCountersAndFooter(visibleCount) {
       let errCount = 0;
       let warnCount = 0;
       let okCount = 0;
@@ -1655,19 +2073,42 @@
       document.getElementById('sWarn').textContent = String(warnCount);
       document.getElementById('sOk').textContent = String(okCount);
       undoBtn.disabled = undoStack.length === 0;
+
+      const navCount = document.getElementById('navAuditCount');
+      const navDot = document.getElementById('navAuditDot');
+      const issuesTotal = errCount + warnCount;
+      navCount.textContent = String(errCount > 0 ? errCount : issuesTotal || auditRows.length);
+      navCount.classList.toggle('has-err', errCount > 0);
+      navDot.className = 'dot ' + (errCount > 0 ? 'is-err' : warnCount > 0 ? 'is-warn' : 'is-ok');
+
+      colCleanPriceBtn.hidden = countDirtyFormatRows() === 0;
+
+      const total = auditRows.length;
+      const pct = fn => total ? Math.round((auditRows.filter(fn).length / total) * 100) + '%' : '0%';
+      const shown = typeof visibleCount === 'number' ? visibleCount : auditTbody.querySelectorAll('tr[data-idx]').length;
+      document.getElementById('auditFillStats').innerHTML =
+        `<span>Показано: <strong>${shown} из ${total}</strong></span>` +
+        `<span>Артикул: <strong>${pct(r => normalizeText(r.sku))}</strong></span>` +
+        `<span>Бренд: <strong>${pct(r => normalizeText(r.brand))}</strong></span>` +
+        `<span>Вес: <strong>${pct(r => normalizeText(r.weight))}</strong></span>` +
+        `<span>Цены ок: <strong>${pct(r => { const p = parsePriceDetails(r.price); return Number.isFinite(p.num) && p.num > 0 && !p.isDirtyFormat; })}</strong></span>` +
+        `<span>Фото: <strong>${pct(r => String(r.photo ?? '').trim() && isValidPhotoUrl(r.photo))}</strong></span>`;
+    }
+
+    function cellClass(field, item) {
+      if (item.badFields.has(field)) return 'cell-err';
+      if (item.warnFields.has(field)) return 'cell-warn';
+      return '';
     }
 
     function renderAuditTable() {
       auditResults = analyzeCatalog(auditRows);
-      updateAuditCounters();
-
-      const filter = document.getElementById('auditFilter').value;
       const query = normalizeText(document.getElementById('auditSearch').value);
 
       const visible = auditResults.filter(item => {
-        if (filter === 'issues' && item.status === 'ok') return false;
-        if (filter === 'err' && item.status !== 'err') return false;
-        if (filter === 'ok' && item.status !== 'ok') return false;
+        if (auditFilter === 'err' && item.status !== 'err') return false;
+        if (auditFilter === 'warn' && item.status !== 'warn') return false;
+        if (auditFilter === 'ok' && item.status !== 'ok') return false;
         if (query) {
           const hay = normalizeText(`${item.row.sku} ${item.row.name} ${item.row.brand}`);
           if (!hay.includes(query)) return false;
@@ -1675,51 +2116,45 @@
         return true;
       });
 
-      document.getElementById('auditShowing').textContent = `Показано: ${visible.length} из ${auditRows.length}`;
+      updateAuditCountersAndFooter(visible.length);
 
       if (!visible.length) {
         const msg = auditRows.length === 0
-          ? 'Таблица пуста. Загрузите файл, добавьте строку или нажмите «Сбросить к демо».'
-          : 'По текущему фильтру строк нет. Сбросьте поиск или выберите «Все строки».';
-        auditTbody.innerHTML = `<tr class="empty-row"><td class="empty-cell" colspan="8">${msg}</td></tr>`;
+          ? 'Таблица пуста. Загрузите файл, добавьте строку или нажмите «Сброс».'
+          : 'По текущему фильтру строк нет. Сбросьте поиск или выберите «Все».';
+        auditTbody.innerHTML = `<tr class="empty-row"><td class="empty-cell" colspan="9">${msg}</td></tr>`;
         return;
       }
 
-      const inputClass = (base, field, item) => {
-        const cls = ['cell-input', base];
-        if (item.badFields.has(field)) cls.push('is-invalid');
-        else if (item.warnFields.has(field)) cls.push('is-missing');
-        return cls.join(' ');
-      };
-
       auditTbody.innerHTML = visible.map(item => {
         const r = item.row;
-        const trCls = item.status === 'err' ? 'has-err' : item.status === 'warn' ? 'has-warn' : '';
         const skuLabel = escapeHtml(r.sku || `строка ${item.index + 1}`);
-        return `<tr class="${trCls}" data-idx="${item.index}">
-          <th scope="row" data-label="Артикул">
-            <input type="text" class="${inputClass('sku-input', 'sku', item)}" name="sku-${item.index}" data-idx="${item.index}" data-field="sku" value="${escapeHtml(r.sku)}" aria-label="Артикул строки ${item.index + 1}">
+        const tip = f => item.fieldTips[f] ? ` title="${escapeHtml(item.fieldTips[f])}"` : '';
+        return `<tr data-idx="${item.index}">
+          <td class="row-num">${item.index + 1}</td>
+          <th scope="row" data-label="Артикул" class="${cellClass('sku', item)}"${tip('sku')}>
+            <input type="text" class="cell-input sku-input" name="sku-${item.index}" data-idx="${item.index}" data-field="sku" value="${escapeHtml(r.sku)}" aria-label="Артикул строки ${item.index + 1}">
           </th>
-          <td data-label="Название">
-            <input type="text" class="${inputClass('name-input', 'name', item)}" name="name-${item.index}" data-idx="${item.index}" data-field="name" value="${escapeHtml(r.name)}" aria-label="Название строки ${item.index + 1}">
+          <td data-label="Название" class="${cellClass('name', item)}"${tip('name')}>
+            <input type="text" class="cell-input name-input" name="name-${item.index}" data-idx="${item.index}" data-field="name" value="${escapeHtml(r.name)}" aria-label="Название строки ${item.index + 1}">
           </td>
-          <td data-label="Бренд">
-            <input type="text" class="${inputClass('brand-input', 'brand', item)}" name="brand-${item.index}" data-idx="${item.index}" data-field="brand" value="${escapeHtml(r.brand)}" aria-label="Бренд строки ${item.index + 1}">
+          <td data-label="Бренд" class="${cellClass('brand', item)}"${tip('brand')}>
+            <input type="text" class="cell-input brand-input" name="brand-${item.index}" data-idx="${item.index}" data-field="brand" value="${escapeHtml(r.brand)}" aria-label="Бренд строки ${item.index + 1}">
           </td>
-          <td data-label="Вес / объем">
-            <input type="text" class="${inputClass('weight-input', 'weight', item)}" name="weight-${item.index}" data-idx="${item.index}" data-field="weight" value="${escapeHtml(r.weight)}" aria-label="Вес или объем строки ${item.index + 1}">
+          <td data-label="Вес / объем" class="${cellClass('weight', item)}"${tip('weight')}>
+            <input type="text" class="cell-input weight-input" name="weight-${item.index}" data-idx="${item.index}" data-field="weight" value="${escapeHtml(r.weight)}" aria-label="Вес или объем строки ${item.index + 1}">
           </td>
-          <td data-label="Цена, ₽">
-            <input type="text" class="${inputClass('price-input', 'price', item)}" name="price-${item.index}" data-idx="${item.index}" data-field="price" value="${escapeHtml(r.price)}" aria-label="Цена строки ${item.index + 1}">
+          <td data-label="Цена, ₽" class="${cellClass('price', item)}"${tip('price')}>
+            <input type="text" class="cell-input price-input" name="price-${item.index}" data-idx="${item.index}" data-field="price" value="${escapeHtml(r.price)}" aria-label="Цена строки ${item.index + 1}">
           </td>
-          <td data-label="Фото">
-            <input type="text" class="${inputClass('photo-input', 'photo', item)}" name="photo-${item.index}" data-idx="${item.index}" data-field="photo" value="${escapeHtml(r.photo)}" placeholder="https://..." aria-label="Ссылка на фото строки ${item.index + 1}">
+          <td data-label="Фото" class="${cellClass('photo', item)}"${tip('photo')}>
+            <input type="text" class="cell-input photo-input" name="photo-${item.index}" data-idx="${item.index}" data-field="photo" value="${escapeHtml(r.photo)}" placeholder="https://..." aria-label="Ссылка на фото строки ${item.index + 1}">
           </td>
-          <td data-label="Проверка">
+          <td data-label="Статус" class="status-cell">
             <div class="badges">${renderBadges(item.issues)}</div>
           </td>
-          <td data-label="Действие">
-            <button type="button" class="row-del" data-del="${item.index}" aria-label="Удалить строку ${skuLabel}">Удалить</button>
+          <td data-label="Удалить" class="act-cell">
+            <button type="button" class="row-del" data-del="${item.index}" aria-label="Удалить строку ${skuLabel}" title="Удалить строку">×</button>
           </td>
         </tr>`;
       }).join('');
@@ -1727,17 +2162,19 @@
 
     function updateAuditRowsInPlace() {
       auditResults = analyzeCatalog(auditRows);
-      updateAuditCounters();
       const trs = auditTbody.querySelectorAll('tr[data-idx]');
+      updateAuditCountersAndFooter(trs.length);
       for (const tr of trs) {
         const idx = Number(tr.dataset.idx);
         const item = auditResults[idx];
         if (!item) continue;
-        tr.className = item.status === 'err' ? 'has-err' : item.status === 'warn' ? 'has-warn' : '';
         for (const input of tr.querySelectorAll('input.cell-input')) {
           const f = input.dataset.field;
-          input.classList.toggle('is-invalid', item.badFields.has(f));
-          input.classList.toggle('is-missing', !item.badFields.has(f) && item.warnFields.has(f));
+          const cell = input.parentElement;
+          cell.classList.toggle('cell-err', item.badFields.has(f));
+          cell.classList.toggle('cell-warn', !item.badFields.has(f) && item.warnFields.has(f));
+          if (item.fieldTips[f]) cell.setAttribute('title', item.fieldTips[f]);
+          else cell.removeAttribute('title');
         }
         const badgesEl = tr.querySelector('.badges');
         if (badgesEl) badgesEl.innerHTML = renderBadges(item.issues);
@@ -1746,21 +2183,28 @@
       }
     }
 
+    document.getElementById('auditSegBar').addEventListener('click', e => {
+      const btn = e.target.closest('button[data-filter]');
+      if (!btn) return;
+      auditFilter = btn.dataset.filter;
+      for (const b of document.querySelectorAll('#auditSegBar button[data-filter]')) {
+        b.setAttribute('aria-pressed', String(b === btn));
+      }
+      renderAuditTable();
+    });
+
     auditTbody.addEventListener('change', e => {
       const input = e.target.closest('input.cell-input');
       if (!input) return;
       const idx = Number(input.dataset.idx);
       const field = input.dataset.field;
       if (!Number.isInteger(idx) || !auditRows[idx] || !(field in auditRows[idx])) return;
-
-      const prev = auditRows[idx][field];
-      const next = input.value;
-      if (prev === next) return;
+      if (auditRows[idx][field] === input.value) return;
 
       pushUndo();
-      auditRows[idx][field] = next;
+      auditRows[idx][field] = input.value;
       updateAuditRowsInPlace();
-      setStatus(auditStatus, `Обновлена ячейка «${FIELD_LABELS[field]}» в строке ${idx + 1}.`, 'ok');
+      setHeaderStatus(auditStatus, `Обновлена ячейка «${FIELD_LABELS[field]}» в строке ${idx + 1}.`, 'ok');
     });
 
     auditTbody.addEventListener('keydown', e => {
@@ -1779,10 +2223,10 @@
       pushUndo();
       auditRows.splice(idx, 1);
       renderAuditTable();
-      setStatus(auditStatus, `Удалена позиция ${skuName}.`, 'ok');
+      setHeaderStatus(auditStatus, `Удалена позиция ${skuName}.`, 'ok');
     });
 
-    document.getElementById('fixFormatBtn').addEventListener('click', () => {
+    function runFixFormat() {
       let changedRows = 0;
       let changedCells = 0;
       const snapshot = cloneRows(auditRows);
@@ -1814,15 +2258,18 @@
         return nr;
       });
       if (!changedCells) {
-        setStatus(auditStatus, 'Лишних пробелов и грязных форматов цены не найдено.');
+        setHeaderStatus(auditStatus, 'Лишних пробелов и грязных форматов цены не найдено.');
         return;
       }
       undoStack.push(snapshot);
       if (undoStack.length > 25) undoStack.shift();
       auditRows = nextRows;
       renderAuditTable();
-      setStatus(auditStatus, `Исправлено ячеек: ${changedCells} в строках: ${changedRows}. Отрицательные и нулевые цены оставлены на ручную проверку.`, 'ok');
-    });
+      setHeaderStatus(auditStatus, `Исправлено ячеек: ${changedCells} в строках: ${changedRows}.`, 'ok');
+    }
+
+    document.getElementById('fixFormatBtn').addEventListener('click', runFixFormat);
+    colCleanPriceBtn.addEventListener('click', runFixFormat);
 
     document.getElementById('removeDupesBtn').addEventListener('click', () => {
       const rowSig = r => {
@@ -1862,7 +2309,7 @@
         const msg = conflictSkus
           ? `Полных дублей не найдено. Остались конфликты артикулов (${conflictSkus}): проверьте строки вручную.`
           : 'Полных дублей не найдено.';
-        setStatus(auditStatus, msg, conflictSkus ? 'warn' : '');
+        setHeaderStatus(auditStatus, msg, conflictSkus ? 'warn' : '');
         return;
       }
       undoStack.push(snapshot);
@@ -1870,19 +2317,26 @@
       auditRows = kept;
       renderAuditTable();
       const extra = conflictSkus ? ` Остались конфликты артикулов (${conflictSkus}): проверьте вручную.` : '';
-      setStatus(auditStatus, `Удалено полных дублей: ${removed}. Оставлены первые вхождения.${extra}`, conflictSkus ? 'warn' : 'ok');
+      setHeaderStatus(auditStatus, `Удалено полных дублей: ${removed}. Оставлены первые вхождения.${extra}`, conflictSkus ? 'warn' : 'ok');
     });
 
     undoBtn.addEventListener('click', () => {
       if (!undoStack.length) return;
       auditRows = undoStack.pop();
       renderAuditTable();
-      setStatus(auditStatus, 'Последнее действие отменено.', 'ok');
+      setHeaderStatus(auditStatus, 'Последнее действие отменено.', 'ok');
     });
+
+    function setAuditFilterUI(val) {
+      auditFilter = val;
+      for (const b of document.querySelectorAll('#auditSegBar button[data-filter]')) {
+        b.setAttribute('aria-pressed', String(b.dataset.filter === val));
+      }
+    }
 
     document.getElementById('addRowBtn').addEventListener('click', () => {
       pushUndo();
-      document.getElementById('auditFilter').value = 'all';
+      setAuditFilterUI('all');
       document.getElementById('auditSearch').value = '';
       auditRows.push({ sku: '', name: '', brand: '', weight: '', price: '', photo: '' });
       renderAuditTable();
@@ -1892,38 +2346,39 @@
         target.scrollIntoView({ block: 'nearest' });
         target.focus();
       }
-      setStatus(auditStatus, 'Добавлена пустая строка. Заполните поля прямо в таблице.', 'ok');
+      setHeaderStatus(auditStatus, 'Добавлена пустая строка. Заполните поля прямо в таблице.', 'ok');
     });
 
     document.getElementById('resetBtn').addEventListener('click', () => {
       pushUndo();
       auditRows = cloneRows(SAMPLE_CATALOG);
-      document.getElementById('auditFilter').value = 'all';
+      setAuditFilterUI('all');
       document.getElementById('auditSearch').value = '';
+      document.getElementById('auditSourcePill').textContent = 'Демо-каталог';
       renderAuditTable();
-      setStatus(auditStatus, 'Загружен демонстрационный каталог (14 позиций). Предыдущее состояние можно вернуть кнопкой «Отменить».');
+      setHeaderStatus(auditStatus, 'Загружен демонстрационный каталог (14 позиций). Предыдущее состояние можно вернуть кнопкой «Отменить».');
     });
 
-    document.getElementById('auditFilter').addEventListener('change', renderAuditTable);
     document.getElementById('auditSearch').addEventListener('input', renderAuditTable);
 
     async function handleAuditFile(file) {
       try {
         const res = await readSpreadsheetFile(file);
         if (!res.rows.length) {
-          setStatus(auditStatus, `В файле «${file.name}» не найдены строки данных (нужен заголовок и хотя бы одна позиция).`, 'warn');
+          setHeaderStatus(auditStatus, `В файле «${file.name}» не найдены строки данных (нужен заголовок и хотя бы одна позиция).`, 'warn');
           return;
         }
         pushUndo();
         auditRows = res.rows;
-        document.getElementById('auditFilter').value = 'all';
+        setAuditFilterUI('all');
         document.getElementById('auditSearch').value = '';
+        document.getElementById('auditSourcePill').textContent = file.name;
         renderAuditTable();
         const rowWord = pluralRu(res.rows.length, 'строка', 'строки', 'строк');
         const mapNote = res.mappingDesc ? ` Колонки: ${res.mappingDesc}.` : '';
-        setStatus(auditStatus, `Загружен «${file.name}» (${res.rows.length} ${rowWord}, ${res.sourceInfo}).${mapNote}`, 'ok');
+        setHeaderStatus(auditStatus, `Загружен «${file.name}» (${res.rows.length} ${rowWord}, ${res.sourceInfo}).${mapNote}`, 'ok');
       } catch (err) {
-        setStatus(auditStatus, err.message || 'Не удалось прочитать файл.', 'err');
+        setHeaderStatus(auditStatus, err.message || 'Не удалось прочитать файл.', 'err');
       }
     }
 
@@ -1932,7 +2387,6 @@
       if (f) handleAuditFile(f);
       e.target.value = '';
     });
-    bindDropzone(document.getElementById('auditDropzone'), handleAuditFile);
 
     document.getElementById('downloadDemoAuditBtn').addEventListener('click', () => {
       const header = ['Артикул', 'Название', 'Бренд', 'Вес / объем', 'Цена', 'Фото'];
@@ -1943,14 +2397,14 @@
     document.getElementById('exportCleanXlsxBtn').addEventListener('click', () => {
       const clean = auditResults.filter(x => x.status === 'ok').map(x => x.row);
       if (!clean.length) {
-        setStatus(auditStatus, 'Нет готовых строк для выгрузки. Исправьте ошибки или скачайте полный отчет .xlsx.', 'warn');
+        setHeaderStatus(auditStatus, 'Нет готовых строк для выгрузки. Исправьте ошибки или скачайте полный отчет .xlsx.', 'warn');
         return;
       }
       const header = ['Артикул', 'Название', 'Бренд', 'Вес / объем', 'Цена', 'Фото'];
       const aoa = [header, ...clean.map(r => [r.sku, r.name, r.brand, r.weight, Number(parsePriceDetails(r.price).num) || r.price, r.photo])];
       buildWorkbookFromSheets([{ name: 'Готовые строки', aoa, widths: [12, 34, 16, 14, 12, 42] }], 'catalog-clean.xlsx');
       const cleanWord = pluralRu(clean.length, 'чистая строка', 'чистые строки', 'чистых строк');
-      setStatus(auditStatus, `Скачан файл catalog-clean.xlsx (${clean.length} ${cleanWord}).`, 'ok');
+      setHeaderStatus(auditStatus, `Скачан файл catalog-clean.xlsx (${clean.length} ${cleanWord}).`, 'ok');
     });
 
     document.getElementById('exportAuditReportBtn').addEventListener('click', () => {
@@ -1968,13 +2422,13 @@
         { name: 'Готовые строки', aoa: [cleanHeader, ...cleanRows], widths: [12, 34, 16, 14, 12, 42] },
         { name: 'Требуют правки', aoa: [issuesHeader, ...issuesRows], widths: [18, 38, 12, 34, 16, 14, 14, 42] }
       ], 'catalog-audit-report.xlsx');
-      setStatus(auditStatus, `Скачан отчет catalog-audit-report.xlsx (готовых: ${cleanRows.length}, требуют правки: ${issuesRows.length}).`, 'ok');
+      setHeaderStatus(auditStatus, `Скачан отчет catalog-audit-report.xlsx (готовых: ${cleanRows.length}, требуют правки: ${issuesRows.length}).`, 'ok');
     });
 
     document.getElementById('exportCleanCsvBtn').addEventListener('click', () => {
       const clean = auditResults.filter(x => x.status === 'ok').map(x => x.row);
       if (!clean.length) {
-        setStatus(auditStatus, 'Нет чистых строк для выгрузки CSV.', 'warn');
+        setHeaderStatus(auditStatus, 'Нет чистых строк для выгрузки CSV.', 'warn');
         return;
       }
       const header = ['sku', 'name', 'brand', 'weight', 'price', 'photo'];
@@ -1985,13 +2439,14 @@
       const blob = new Blob(['\uFEFF' + lines.join('\r\n')], { type: 'text/csv;charset=utf-8' });
       downloadBlob(blob, 'catalog-clean.csv');
       const cleanWord = pluralRu(clean.length, 'чистая строка', 'чистые строки', 'чистых строк');
-      setStatus(auditStatus, `Скачан файл catalog-clean.csv (${clean.length} ${cleanWord}).`, 'ok');
+      setHeaderStatus(auditStatus, `Скачан файл catalog-clean.csv (${clean.length} ${cleanWord}).`, 'ok');
     });
 
     // ---------- Tab 2: Price Comparison ----------
     let oldList = { name: 'Демо-данные', rows: cloneRows(SAMPLE_OLD_PRICE) };
     let newList = { name: 'Демо-данные', rows: cloneRows(SAMPLE_NEW_PRICE) };
     let diffResults = [];
+    let diffFilter = 'all';
 
     const diffStatus = document.getElementById('diffStatus');
     const diffWarnings = document.getElementById('diffWarnings');
@@ -2092,24 +2547,39 @@
       return num.toLocaleString('ru-RU', { maximumFractionDigits: 2 });
     }
 
+    function setDiffFilterUI(val) {
+      diffFilter = val;
+      for (const b of document.querySelectorAll('#diffSegBar button[data-dfilter]')) {
+        b.setAttribute('aria-pressed', String(b.dataset.dfilter === val));
+      }
+    }
+
     function renderDiff() {
       const meta = computeDiff();
-      let up = 0, down = 0, jump = 0, added = 0, removed = 0, same = 0;
+      let up = 0, down = 0, jump = 0, added = 0, removed = 0, invalid = 0, same = 0;
       for (const item of diffResults) {
         if (item.kind === 'up') up++;
         else if (item.kind === 'down') down++;
         else if (item.kind === 'new') added++;
         else if (item.kind === 'removed') removed++;
+        else if (item.kind === 'invalid') invalid++;
         else same++;
         if (item.isJump) jump++;
       }
 
+      document.getElementById('dTotal').textContent = String(diffResults.length);
       document.getElementById('dUp').textContent = String(up);
       document.getElementById('dDown').textContent = String(down);
       document.getElementById('dJump').textContent = String(jump);
       document.getElementById('dNew').textContent = String(added);
       document.getElementById('dRemoved').textContent = String(removed);
+      document.getElementById('dInvalid').textContent = String(invalid);
+      document.getElementById('dInvalidBtn').hidden = invalid === 0 && diffFilter !== 'invalid';
       document.getElementById('dSame').textContent = String(same);
+
+      const changedCount = up + down + added + removed + invalid;
+      document.getElementById('navDiffCount').textContent = String(changedCount);
+      document.getElementById('navDiffDot').className = 'dot ' + (jump > 0 || invalid > 0 ? 'is-warn' : changedCount > 0 ? 'is-ok' : 'is-muted');
 
       document.getElementById('oldMeta').textContent = `${oldList.name}: ${oldList.rows.length} ${pluralRu(oldList.rows.length, 'позиция', 'позиции', 'позиций')}`;
       document.getElementById('newMeta').textContent = `${newList.name}: ${newList.rows.length} ${pluralRu(newList.rows.length, 'позиция', 'позиции', 'позиций')}`;
@@ -2132,17 +2602,15 @@
         diffWarnings.hidden = true;
       }
 
-      const filter = document.getElementById('diffFilter').value;
       const query = normalizeText(document.getElementById('diffSearch').value);
       const visible = diffResults.filter(item => {
-        if (filter === 'changed' && item.kind === 'same') return false;
-        if (filter === 'up' && item.kind !== 'up') return false;
-        if (filter === 'down' && item.kind !== 'down') return false;
-        if (filter === 'jump' && !item.isJump) return false;
-        if (filter === 'new' && item.kind !== 'new') return false;
-        if (filter === 'removed' && item.kind !== 'removed') return false;
-        if (filter === 'invalid' && item.kind !== 'invalid') return false;
-        if (filter === 'same' && item.kind !== 'same') return false;
+        if (diffFilter === 'up' && item.kind !== 'up') return false;
+        if (diffFilter === 'down' && item.kind !== 'down') return false;
+        if (diffFilter === 'jump' && !item.isJump) return false;
+        if (diffFilter === 'new' && item.kind !== 'new') return false;
+        if (diffFilter === 'removed' && item.kind !== 'removed') return false;
+        if (diffFilter === 'invalid' && item.kind !== 'invalid') return false;
+        if (diffFilter === 'same' && item.kind !== 'same') return false;
         if (query) {
           const hay = normalizeText(`${item.sku} ${item.name}`);
           if (!hay.includes(query)) return false;
@@ -2150,18 +2618,17 @@
         return true;
       });
 
-      document.getElementById('diffShowing').textContent = `Показано: ${visible.length} из ${diffResults.length}`;
+      document.getElementById('diffShowing').innerHTML = `<span>Показано: <strong>${visible.length} из ${diffResults.length}</strong></span>`;
 
       if (!visible.length) {
         const msg = diffResults.length === 0
           ? 'Нет позиций с артикулами для сверки.'
           : 'По текущему фильтру позиций нет.';
-        diffTbody.innerHTML = `<tr class="empty-row"><td class="empty-cell" colspan="6">${msg}</td></tr>`;
+        diffTbody.innerHTML = `<tr class="empty-row"><td class="empty-cell" colspan="7">${msg}</td></tr>`;
         return;
       }
 
-      diffTbody.innerHTML = visible.map(item => {
-        const trCls = item.kind === 'new' ? 'is-new' : item.kind === 'removed' ? 'is-removed' : item.kind === 'invalid' ? 'has-warn' : '';
+      diffTbody.innerHTML = visible.map((item, idx) => {
         const oldCell = item.kind === 'new'
           ? ''
           : Number.isFinite(item.oldPrice)
@@ -2172,53 +2639,68 @@
           : Number.isFinite(item.newPrice)
             ? fmtMoney(item.newPrice)
             : escapeHtml(item.rawNewPrice || 'пусто');
+        const oldCls = item.kind === 'invalid' && !Number.isFinite(item.oldPrice) ? 'tabular cell-warn' : 'tabular';
+        const newCls = item.kind === 'invalid' && !Number.isFinite(item.newPrice) ? 'tabular cell-warn' : 'tabular';
+
         let deltaHtml = '';
         if (item.absDiff !== null) {
           const sign = item.absDiff > 0 ? '+' : '';
           const pct = item.pctDiff !== null ? ` (${sign}${item.pctDiff.toFixed(1).replace('.', ',')}%)` : '';
-          if (Math.abs(item.absDiff) < 0.005) deltaHtml = '0';
+          if (Math.abs(item.absDiff) < 0.005) deltaHtml = '<span style="color:var(--subtle)">0</span>';
           else {
             const cls = item.absDiff > 0 ? 'delta-up' : 'delta-down';
             deltaHtml = `<span class="${cls}">${sign}${fmtMoney(item.absDiff)}${pct}</span>`;
           }
         }
+
         let statusHtml = '';
-        if (item.kind === 'new') statusHtml = '<span class="badge b-ok">Новый товар</span>';
-        else if (item.kind === 'removed') statusHtml = '<span class="badge b-muted">Пропал</span>';
-        else if (item.kind === 'invalid') statusHtml = '<span class="badge b-warn">Некорректная цена</span>';
-        else if (item.kind === 'same') statusHtml = '<span class="badge b-muted">Без изменений</span>';
+        if (item.kind === 'new') statusHtml = '<span class="status-item is-ok"><span class="dot is-ok" aria-hidden="true"></span>Новый товар</span>';
+        else if (item.kind === 'removed') statusHtml = '<span class="status-item"><span class="dot is-muted" aria-hidden="true"></span>Пропал</span>';
+        else if (item.kind === 'invalid') statusHtml = '<span class="status-item is-warn"><span class="dot is-warn" aria-hidden="true"></span>Некорректная цена</span>';
+        else if (item.kind === 'same') statusHtml = '<span class="status-item"><span class="dot is-muted" aria-hidden="true"></span>Без изменений</span>';
         else if (item.kind === 'up') {
-          statusHtml = '<span class="badge b-err">Подорожал</span>' + (item.isJump ? ' <span class="badge b-warn">Резкий скачок</span>' : '');
+          statusHtml = '<span class="status-item is-err"><span class="dot is-err" aria-hidden="true"></span>Подорожал</span>' +
+            (item.isJump ? ' <span class="status-item is-warn"><span class="dot is-warn" aria-hidden="true"></span>Скачок</span>' : '');
         } else if (item.kind === 'down') {
-          statusHtml = '<span class="badge b-ok">Подешевел</span>' + (item.isJump ? ' <span class="badge b-warn">Резкий скачок</span>' : '');
+          statusHtml = '<span class="status-item is-ok"><span class="dot is-ok" aria-hidden="true"></span>Подешевел</span>' +
+            (item.isJump ? ' <span class="status-item is-warn"><span class="dot is-warn" aria-hidden="true"></span>Скачок</span>' : '');
         }
 
-        return `<tr class="${trCls}">
+        return `<tr>
+          <td class="row-num">${idx + 1}</td>
           <th scope="row" data-label="Артикул">${escapeHtml(item.sku)}</th>
           <td data-label="Название">${escapeHtml(item.name)}</td>
-          <td data-label="Было, ₽" class="tabular">${oldCell}</td>
-          <td data-label="Стало, ₽" class="tabular">${newCell}</td>
-          <td data-label="Разница" class="tabular">${deltaHtml}</td>
-          <td data-label="Статус">${statusHtml}</td>
+          <td data-label="Было, ₽" class="${oldCls}" style="text-align:right;">${oldCell}</td>
+          <td data-label="Стало, ₽" class="${newCls}" style="text-align:right;">${newCell}</td>
+          <td data-label="Разница" class="tabular" style="text-align:right;">${deltaHtml}</td>
+          <td data-label="Статус"><div class="badges">${statusHtml}</div></td>
         </tr>`;
       }).join('');
     }
+
+    document.getElementById('diffSegBar').addEventListener('click', e => {
+      const btn = e.target.closest('button[data-dfilter]');
+      if (!btn) return;
+      setDiffFilterUI(btn.dataset.dfilter);
+      renderDiff();
+    });
 
     async function handleDiffFile(side, file) {
       try {
         const res = await readSpreadsheetFile(file);
         if (!res.rows.length) {
-          setStatus(diffStatus, `В файле «${file.name}» нет строк для сверки.`, 'warn');
+          setHeaderStatus(diffStatus, `В файле «${file.name}» нет строк для сверки.`, 'warn');
           return;
         }
         if (side === 'old') oldList = { name: file.name, rows: res.rows };
         else newList = { name: file.name, rows: res.rows };
+        document.getElementById('diffSourcePill').textContent = `${oldList.name} / ${newList.name}`;
         const rowWord = pluralRu(res.rows.length, 'строка', 'строки', 'строк');
         const mapNote = res.mappingDesc ? ` Колонки: ${res.mappingDesc}.` : '';
-        setStatus(diffStatus, `Загружен ${side === 'old' ? 'старый' : 'новый'} прайс «${file.name}» (${res.rows.length} ${rowWord}, ${res.sourceInfo}).${mapNote}`, 'ok');
+        setHeaderStatus(diffStatus, `Загружен ${side === 'old' ? 'старый' : 'новый'} прайс «${file.name}» (${res.rows.length} ${rowWord}, ${res.sourceInfo}).${mapNote}`, 'ok');
         renderDiff();
       } catch (err) {
-        setStatus(diffStatus, err.message || 'Не удалось прочитать файл.', 'err');
+        setHeaderStatus(diffStatus, err.message || 'Не удалось прочитать файл.', 'err');
       }
     }
 
@@ -2232,16 +2714,15 @@
       if (f) handleDiffFile('new', f);
       e.target.value = '';
     });
-    bindDropzone(document.getElementById('oldDropzone'), f => handleDiffFile('old', f));
-    bindDropzone(document.getElementById('newDropzone'), f => handleDiffFile('new', f));
 
     document.getElementById('resetDiffDemoBtn').addEventListener('click', () => {
       oldList = { name: 'Демо-данные', rows: cloneRows(SAMPLE_OLD_PRICE) };
       newList = { name: 'Демо-данные', rows: cloneRows(SAMPLE_NEW_PRICE) };
-      document.getElementById('diffFilter').value = 'all';
+      setDiffFilterUI('all');
       document.getElementById('diffSearch').value = '';
       document.getElementById('jumpThreshold').value = '15';
-      setStatus(diffStatus, 'Загружена демонстрационная пара прайсов.');
+      document.getElementById('diffSourcePill').textContent = 'Демо-пара';
+      setHeaderStatus(diffStatus, 'Загружена демонстрационная пара прайсов.');
       renderDiff();
     });
 
@@ -2267,7 +2748,6 @@
     jumpInput.addEventListener('change', syncJumpInput);
     jumpInput.addEventListener('blur', syncJumpInput);
     jumpInput.addEventListener('wheel', e => e.target.blur(), { passive: true });
-    document.getElementById('diffFilter').addEventListener('change', renderDiff);
     document.getElementById('diffSearch').addEventListener('input', renderDiff);
 
     document.getElementById('exportDiffXlsxBtn').addEventListener('click', () => {
@@ -2295,7 +2775,71 @@
         { name: 'Изменения', aoa: [header, ...changedRows], widths: [12, 34, 12, 12, 12, 12, 26] },
         { name: 'Полная сверка', aoa: [header, ...allRows], widths: [12, 34, 12, 12, 12, 12, 26] }
       ], 'price-diff-report.xlsx');
-      setStatus(diffStatus, `Скачан отчет price-diff-report.xlsx (изменений: ${changedRows.length}, всего позиций: ${allRows.length}).`, 'ok');
+      setHeaderStatus(diffStatus, `Скачан отчет price-diff-report.xlsx (изменений: ${changedRows.length}, всего позиций: ${allRows.length}).`, 'ok');
+    });
+
+    // ---------- Window-level Drag-and-Drop Overlay ----------
+    const dropOverlay = document.getElementById('dropOverlay');
+    const dropCardSingle = document.getElementById('dropCardSingle');
+    const dropCardOld = document.getElementById('dropCardOld');
+    const dropCardNew = document.getElementById('dropCardNew');
+    let dragDepth = 0;
+
+    function showDropOverlay() {
+      const isDiff = activeMode === 'diff';
+      dropOverlay.classList.toggle('is-dual', isDiff);
+      dropCardSingle.hidden = isDiff;
+      dropCardOld.hidden = !isDiff;
+      dropCardNew.hidden = !isDiff;
+      dropOverlay.hidden = false;
+    }
+
+    function hideDropOverlay() {
+      dragDepth = 0;
+      dropOverlay.hidden = true;
+      dropCardSingle.classList.remove('is-hot');
+      dropCardOld.classList.remove('is-hot');
+      dropCardNew.classList.remove('is-hot');
+    }
+
+    window.addEventListener('dragenter', e => {
+      if (!e.dataTransfer?.types?.includes('Files')) return;
+      e.preventDefault();
+      dragDepth++;
+      showDropOverlay();
+    });
+    window.addEventListener('dragover', e => {
+      if (!e.dataTransfer?.types?.includes('Files')) return;
+      e.preventDefault();
+    });
+    window.addEventListener('dragleave', e => {
+      if (!dropOverlay.hidden) {
+        dragDepth--;
+        if (dragDepth <= 0) hideDropOverlay();
+      }
+    });
+    window.addEventListener('drop', e => {
+      if (!dropOverlay.hidden) {
+        e.preventDefault();
+        hideDropOverlay();
+      }
+    });
+
+    [
+      [dropCardSingle, file => handleAuditFile(file)],
+      [dropCardOld, file => handleDiffFile('old', file)],
+      [dropCardNew, file => handleDiffFile('new', file)]
+    ].forEach(([card, handler]) => {
+      card.addEventListener('dragenter', e => { e.preventDefault(); card.classList.add('is-hot'); });
+      card.addEventListener('dragover', e => { e.preventDefault(); card.classList.add('is-hot'); });
+      card.addEventListener('dragleave', e => { if (!card.contains(e.relatedTarget)) card.classList.remove('is-hot'); });
+      card.addEventListener('drop', e => {
+        e.preventDefault();
+        e.stopPropagation();
+        hideDropOverlay();
+        const file = e.dataTransfer?.files?.[0];
+        if (file) handler(file);
+      });
     });
 
     // Expose read-only helpers for automated self-testing
