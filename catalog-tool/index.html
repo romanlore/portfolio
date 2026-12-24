@@ -29,19 +29,19 @@
       --line: light-dark(#e5e7eb, rgba(255, 255, 255, 0.08));
       --line-strong: light-dark(#cfd5df, rgba(255, 255, 255, 0.16));
       --ink: light-dark(#111827, #f1f3f6);
-      --muted: light-dark(#6b7280, #8b92a1);
-      --subtle: light-dark(#9ca3af, #5a6170);
+      --muted: light-dark(#4b5563, #9ca3b3);
+      --subtle: light-dark(#565f6d, #828a9b);
       --primary-bg: light-dark(#111318, #f1f3f6);
       --primary-ink: light-dark(#ffffff, #0e1014);
       --primary-hover: light-dark(#262a33, #dce1e8);
       --err: light-dark(#c53030, #f87171);
-      --err-bg: light-dark(#fceaea, rgba(239, 68, 68, 0.14));
+      --err-bg: light-dark(#fceaea, #2c1619);
       --err-border: light-dark(#eab2b2, rgba(248, 113, 113, 0.45));
       --warn: light-dark(#b45309, #fbbf24);
-      --warn-bg: light-dark(#fef6e6, rgba(245, 158, 11, 0.13));
+      --warn-bg: light-dark(#fef6e6, #2b2213);
       --warn-border: light-dark(#ebd099, rgba(251, 191, 36, 0.4));
       --ok: light-dark(#15803d, #4ade80);
-      --ok-bg: light-dark(#edfbf2, rgba(74, 222, 128, 0.11));
+      --ok-bg: light-dark(#edfbf2, #14271d);
       --focus: light-dark(#2563eb, #60a5fa);
     }
 
@@ -441,10 +441,10 @@
     .header-status {
       font-size: 12px;
       color: var(--muted);
-      max-width: 580px;
-      overflow: hidden;
-      text-overflow: ellipsis;
-      white-space: nowrap;
+      flex: 1 1 320px;
+      text-align: right;
+      white-space: normal;
+      overflow-wrap: anywhere;
     }
 
     .header-status.is-ok { color: var(--ok); }
@@ -487,7 +487,7 @@
     }
 
     .search-input {
-      width: 220px;
+      width: 205px;
       padding: 5px 9px 5px 27px;
       border-radius: 6px;
       border: 1px solid var(--line);
@@ -652,7 +652,7 @@
       border-collapse: separate;
       border-spacing: 0;
       font-size: 12.5px;
-      min-width: 920px;
+      min-width: 850px;
     }
 
     table.diff-table {
@@ -672,15 +672,25 @@
       vertical-align: middle;
     }
 
+    thead th:nth-child(2) {
+      position: sticky;
+      inset-inline-start: 0;
+      z-index: 2;
+    }
+
     thead th:last-child {
       border-right: 0;
     }
 
     thead th.col-num {
-      width: 42px;
+      width: 34px;
       text-align: right;
-      padding-right: 8px;
+      padding-inline: 6px;
       color: var(--subtle);
+    }
+
+    .num-col {
+      text-align: right;
     }
 
     .th-inner {
@@ -730,8 +740,8 @@
     }
 
     tbody td.row-num {
-      width: 42px;
-      padding: 0 8px;
+      width: 34px;
+      padding: 0 6px;
       text-align: right;
       color: var(--subtle);
       font-size: 11.5px;
@@ -802,38 +812,38 @@
     }
 
     input[type="text"].cell-input.sku-input {
-      width: 90px;
+      width: 78px;
       font-weight: 600;
       font-variant-numeric: tabular-nums;
     }
 
     input[type="text"].cell-input.name-input {
-      min-width: 240px;
+      min-width: 210px;
     }
 
     input[type="text"].cell-input.brand-input {
-      min-width: 104px;
+      min-width: 90px;
     }
 
     input[type="text"].cell-input.weight-input {
-      width: 82px;
+      width: 74px;
     }
 
     input[type="text"].cell-input.price-input {
-      width: 102px;
+      width: 92px;
       text-align: right;
       font-variant-numeric: tabular-nums;
     }
 
     input[type="text"].cell-input.photo-input {
-      min-width: 160px;
+      min-width: 126px;
       color: var(--muted);
     }
 
     /* Compact dot status column */
     .status-cell {
       padding: 5px 10px;
-      min-width: 175px;
+      min-width: 152px;
     }
 
     .badges {
@@ -879,9 +889,9 @@
     }
 
     .act-cell {
-      width: 44px;
+      width: 36px;
       text-align: center;
-      padding: 0 4px;
+      padding: 0 2px;
     }
 
     .delta-up { color: var(--err); font-weight: 600; }
@@ -927,7 +937,7 @@
       position: fixed;
       inset: 0;
       z-index: 100;
-      background: rgba(10, 12, 16, 0.72);
+      background: light-dark(rgba(17, 24, 39, 0.45), rgba(10, 12, 16, 0.72));
       backdrop-filter: blur(4px);
       display: grid;
       padding: 24px;
@@ -1069,6 +1079,11 @@
         text-align: left;
       }
 
+      tbody td.num-col,
+      table.diff-table tbody td.num-col {
+        text-align: left;
+      }
+
       .status-cell {
         min-width: 0;
       }
@@ -1141,8 +1156,18 @@
         padding-inline: 12px;
       }
 
+      .stage-toolbar {
+        position: static;
+      }
+
+      .seg-bar {
+        flex-wrap: wrap;
+        overflow-x: visible;
+      }
+
       .header-status {
-        max-width: 100%;
+        flex-basis: 100%;
+        text-align: left;
         white-space: normal;
       }
 
@@ -1261,7 +1286,7 @@
       </div>
 
       <div class="rail-foot">
-        <button type="button" class="theme-btn" id="themeToggleBtn" aria-label="Переключить тему">
+        <button type="button" class="theme-btn" id="themeToggleBtn">
           <span class="theme-btn-inner">
             <svg id="themeIcon" width="14" height="14" viewBox="0 0 16 16" fill="none" aria-hidden="true">
               <circle cx="8" cy="8" r="3.2" stroke="currentColor" stroke-width="1.4"/>
@@ -1296,7 +1321,7 @@
                   <circle cx="7" cy="7" r="4.5" stroke="currentColor" stroke-width="1.5"/>
                   <path d="M10.5 10.5L13.5 13.5" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/>
                 </svg>
-                <input type="search" class="search-input" id="auditSearch" placeholder="Поиск по артикулу, названию, бренду" aria-label="Поиск по таблице">
+                <input type="search" class="search-input" id="auditSearch" placeholder="Поиск: артикул, товар, бренд" aria-label="Поиск по таблице">
               </div>
               <button type="button" class="tool-btn accent" id="fixFormatBtn">Починить цены и пробелы</button>
               <button type="button" class="tool-btn" id="removeDupesBtn">Удалить полные дубли</button>
@@ -1329,7 +1354,7 @@
                   </th>
                   <th scope="col">Фото (URL)</th>
                   <th scope="col">Статус</th>
-                  <th scope="col" style="width:44px;text-align:center;" aria-label="Удалить"></th>
+                  <th scope="col" style="width:36px;text-align:center;" aria-label="Удалить"></th>
                 </tr>
               </thead>
               <tbody id="auditTbody"></tbody>
@@ -1365,7 +1390,7 @@
                   <circle cx="7" cy="7" r="4.5" stroke="currentColor" stroke-width="1.5"/>
                   <path d="M10.5 10.5L13.5 13.5" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/>
                 </svg>
-                <input type="search" class="search-input" id="diffSearch" placeholder="Поиск по артикулу или названию" aria-label="Поиск по сверке">
+                <input type="search" class="search-input" id="diffSearch" placeholder="Поиск: артикул, товар" aria-label="Поиск по сверке">
               </div>
               <label class="threshold-field" for="jumpThreshold">
                 <span id="dJumpLbl">Резкие скачки (от 15%)</span>
@@ -1394,9 +1419,9 @@
                   <th scope="col" class="col-num">#</th>
                   <th scope="col">Артикул</th>
                   <th scope="col">Название товара</th>
-                  <th scope="col" style="text-align:right;">Было, ₽</th>
-                  <th scope="col" style="text-align:right;">Стало, ₽</th>
-                  <th scope="col" style="text-align:right;">Разница</th>
+                  <th scope="col" class="num-col">Было, ₽</th>
+                  <th scope="col" class="num-col">Стало, ₽</th>
+                  <th scope="col" class="num-col">Разница</th>
                   <th scope="col">Статус</th>
                 </tr>
               </thead>
@@ -1579,7 +1604,7 @@
       return {
         num,
         cleaned: Number.isFinite(num) ? String(num) : '',
-        isDirtyFormat: Number.isFinite(num) && num > 0 && (!isPlainNumber || hasOuterSpaces),
+        isDirtyFormat: Number.isFinite(num) && num > 0 && !isPlainNumber,
         isEmpty: false
       };
     }
@@ -1901,7 +1926,15 @@
     });
     syncThemeUI();
 
-    // ---------- Tabs (accessible, vertical on desktop) ----------
+    // ---------- Tabs (accessible, vertical on desktop, horizontal on narrow) ----------
+    const tablistEl = document.querySelector('.tablist');
+    const narrowMq = window.matchMedia('(max-width: 900px)');
+    const syncTabOrientation = () => {
+      tablistEl.setAttribute('aria-orientation', narrowMq.matches ? 'horizontal' : 'vertical');
+    };
+    narrowMq.addEventListener('change', syncTabOrientation);
+    syncTabOrientation();
+
     const tabs = Array.from(document.querySelectorAll('.tablist [role="tab"]'));
     const panels = Array.from(document.querySelectorAll('[role="tabpanel"]'));
     let activeMode = 'audit';
@@ -1955,17 +1988,19 @@
 
     // ---------- Tab 1: Audit & Cleaning ----------
     let auditRows = cloneRows(SAMPLE_CATALOG);
+    let auditSourceName = 'Демо-каталог';
     let undoStack = [];
     let auditResults = [];
     let auditFilter = 'all';
 
     const auditTbody = document.getElementById('auditTbody');
     const auditStatus = document.getElementById('auditStatus');
+    const auditSourcePill = document.getElementById('auditSourcePill');
     const undoBtn = document.getElementById('undoBtn');
     const colCleanPriceBtn = document.getElementById('colCleanPriceBtn');
 
     function pushUndo() {
-      undoStack.push(cloneRows(auditRows));
+      undoStack.push({ rows: cloneRows(auditRows), source: auditSourceName });
       if (undoStack.length > 25) undoStack.shift();
       undoBtn.disabled = undoStack.length === 0;
     }
@@ -2079,7 +2114,7 @@
       const issuesTotal = errCount + warnCount;
       navCount.textContent = String(errCount > 0 ? errCount : issuesTotal || auditRows.length);
       navCount.classList.toggle('has-err', errCount > 0);
-      navDot.className = 'dot ' + (errCount > 0 ? 'is-err' : warnCount > 0 ? 'is-warn' : 'is-ok');
+      navDot.className = 'dot ' + (auditRows.length === 0 ? 'is-muted' : errCount > 0 ? 'is-err' : warnCount > 0 ? 'is-warn' : 'is-ok');
 
       colCleanPriceBtn.hidden = countDirtyFormatRows() === 0;
 
@@ -2229,7 +2264,7 @@
     function runFixFormat() {
       let changedRows = 0;
       let changedCells = 0;
-      const snapshot = cloneRows(auditRows);
+      const snapshot = { rows: cloneRows(auditRows), source: auditSourceName };
       const nextRows = auditRows.map(r => {
         const nr = { ...r };
         let rowTouched = false;
@@ -2268,8 +2303,38 @@
       setHeaderStatus(auditStatus, `Исправлено ячеек: ${changedCells} в строках: ${changedRows}.`, 'ok');
     }
 
+    function runFixPricesOnly() {
+      let changedCells = 0;
+      const snapshot = { rows: cloneRows(auditRows), source: auditSourceName };
+      const nextRows = auditRows.map(r => {
+        const nr = { ...r };
+        const priceInfo = parsePriceDetails(nr.price);
+        if (priceInfo.isDirtyFormat) {
+          nr.price = priceInfo.cleaned;
+          changedCells++;
+        } else {
+          const trimmedPrice = String(nr.price ?? '').trim();
+          if (trimmedPrice !== nr.price) {
+            nr.price = trimmedPrice;
+            changedCells++;
+          }
+        }
+        return nr;
+      });
+      if (!changedCells) {
+        setHeaderStatus(auditStatus, 'Грязных форматов и пробелов в ценах не найдено.');
+        return;
+      }
+      undoStack.push(snapshot);
+      if (undoStack.length > 25) undoStack.shift();
+      auditRows = nextRows;
+      renderAuditTable();
+      const word = pluralRu(changedCells, 'цена', 'цены', 'цен');
+      setHeaderStatus(auditStatus, `Очищено: ${changedCells} ${word}.`, 'ok');
+    }
+
     document.getElementById('fixFormatBtn').addEventListener('click', runFixFormat);
-    colCleanPriceBtn.addEventListener('click', runFixFormat);
+    colCleanPriceBtn.addEventListener('click', runFixPricesOnly);
 
     document.getElementById('removeDupesBtn').addEventListener('click', () => {
       const rowSig = r => {
@@ -2285,7 +2350,7 @@
         ].join('\u0001');
       };
       const seenRows = new Set();
-      const snapshot = cloneRows(auditRows);
+      const snapshot = { rows: cloneRows(auditRows), source: auditSourceName };
       const kept = [];
       let removed = 0;
       for (const r of auditRows) {
@@ -2322,7 +2387,10 @@
 
     undoBtn.addEventListener('click', () => {
       if (!undoStack.length) return;
-      auditRows = undoStack.pop();
+      const prev = undoStack.pop();
+      auditRows = prev.rows;
+      auditSourceName = prev.source;
+      auditSourcePill.textContent = auditSourceName;
       renderAuditTable();
       setHeaderStatus(auditStatus, 'Последнее действие отменено.', 'ok');
     });
@@ -2352,9 +2420,10 @@
     document.getElementById('resetBtn').addEventListener('click', () => {
       pushUndo();
       auditRows = cloneRows(SAMPLE_CATALOG);
+      auditSourceName = 'Демо-каталог';
       setAuditFilterUI('all');
       document.getElementById('auditSearch').value = '';
-      document.getElementById('auditSourcePill').textContent = 'Демо-каталог';
+      auditSourcePill.textContent = auditSourceName;
       renderAuditTable();
       setHeaderStatus(auditStatus, 'Загружен демонстрационный каталог (14 позиций). Предыдущее состояние можно вернуть кнопкой «Отменить».');
     });
@@ -2370,9 +2439,10 @@
         }
         pushUndo();
         auditRows = res.rows;
+        auditSourceName = file.name;
         setAuditFilterUI('all');
         document.getElementById('auditSearch').value = '';
-        document.getElementById('auditSourcePill').textContent = file.name;
+        auditSourcePill.textContent = auditSourceName;
         renderAuditTable();
         const rowWord = pluralRu(res.rows.length, 'строка', 'строки', 'строк');
         const mapNote = res.mappingDesc ? ` Колонки: ${res.mappingDesc}.` : '';
@@ -2639,8 +2709,10 @@
           : Number.isFinite(item.newPrice)
             ? fmtMoney(item.newPrice)
             : escapeHtml(item.rawNewPrice || 'пусто');
-        const oldCls = item.kind === 'invalid' && !Number.isFinite(item.oldPrice) ? 'tabular cell-warn' : 'tabular';
-        const newCls = item.kind === 'invalid' && !Number.isFinite(item.newPrice) ? 'tabular cell-warn' : 'tabular';
+        const oldBad = item.kind === 'invalid' && (!Number.isFinite(item.oldPrice) || item.oldPrice < 0);
+        const newBad = item.kind === 'invalid' && (!Number.isFinite(item.newPrice) || item.newPrice < 0);
+        const oldCls = oldBad ? 'tabular num-col cell-warn' : 'tabular num-col';
+        const newCls = newBad ? 'tabular num-col cell-warn' : 'tabular num-col';
 
         let deltaHtml = '';
         if (item.absDiff !== null) {
@@ -2670,9 +2742,9 @@
           <td class="row-num">${idx + 1}</td>
           <th scope="row" data-label="Артикул">${escapeHtml(item.sku)}</th>
           <td data-label="Название">${escapeHtml(item.name)}</td>
-          <td data-label="Было, ₽" class="${oldCls}" style="text-align:right;">${oldCell}</td>
-          <td data-label="Стало, ₽" class="${newCls}" style="text-align:right;">${newCell}</td>
-          <td data-label="Разница" class="tabular" style="text-align:right;">${deltaHtml}</td>
+          <td data-label="Было, ₽" class="${oldCls}">${oldCell}</td>
+          <td data-label="Стало, ₽" class="${newCls}">${newCell}</td>
+          <td data-label="Разница" class="tabular num-col">${deltaHtml}</td>
           <td data-label="Статус"><div class="badges">${statusHtml}</div></td>
         </tr>`;
       }).join('');
@@ -2814,9 +2886,20 @@
     });
     window.addEventListener('dragleave', e => {
       if (!dropOverlay.hidden) {
+        if (e.relatedTarget === null) {
+          hideDropOverlay();
+          return;
+        }
         dragDepth--;
         if (dragDepth <= 0) hideDropOverlay();
       }
+    });
+    window.addEventListener('dragend', hideDropOverlay);
+    window.addEventListener('keydown', e => {
+      if (e.key === 'Escape' && !dropOverlay.hidden) hideDropOverlay();
+    });
+    dropOverlay.addEventListener('click', e => {
+      if (e.target === dropOverlay) hideDropOverlay();
     });
     window.addEventListener('drop', e => {
       if (!dropOverlay.hidden) {
@@ -2830,9 +2913,9 @@
       [dropCardOld, file => handleDiffFile('old', file)],
       [dropCardNew, file => handleDiffFile('new', file)]
     ].forEach(([card, handler]) => {
-      card.addEventListener('dragenter', e => { e.preventDefault(); card.classList.add('is-hot'); });
-      card.addEventListener('dragover', e => { e.preventDefault(); card.classList.add('is-hot'); });
-      card.addEventListener('dragleave', e => { if (!card.contains(e.relatedTarget)) card.classList.remove('is-hot'); });
+      card.addEventListener('dragenter', e => { e.preventDefault(); e.stopPropagation(); card.classList.add('is-hot'); });
+      card.addEventListener('dragover', e => { e.preventDefault(); e.stopPropagation(); card.classList.add('is-hot'); });
+      card.addEventListener('dragleave', e => { e.stopPropagation(); if (!card.contains(e.relatedTarget)) card.classList.remove('is-hot'); });
       card.addEventListener('drop', e => {
         e.preventDefault();
         e.stopPropagation();
