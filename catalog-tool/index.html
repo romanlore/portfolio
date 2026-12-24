@@ -1,0 +1,2315 @@
+<!doctype html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Аудит и сверка прайс-листов</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Golos+Text:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <script src="./vendor/xlsx.full.min.js"></script>
+  <style>
+    :root {
+      --canvas: #f3f4f2;
+      --surface: #ffffff;
+      --surface-alt: #f8f9f8;
+      --ink: #161d26;
+      --muted: #5a6472;
+      --line: #dce1e6;
+      --brand: #135d52;
+      --brand-dark: #0e4840;
+      --brand-soft: #edf6f3;
+      --err: #b8372a;
+      --err-soft: #fdf2f0;
+      --warn: #9a5b13;
+      --warn-soft: #fef7ec;
+      --radius: 10px;
+    }
+
+    * { box-sizing: border-box; }
+
+    html {
+      color-scheme: light;
+    }
+
+    body {
+      margin: 0;
+      font-family: "Golos Text", system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+      background: var(--canvas);
+      color: var(--ink);
+      line-height: 1.5;
+      font-size: 14px;
+    }
+
+    button, input, select {
+      font: inherit;
+      color: inherit;
+    }
+
+    .wrap {
+      max-width: 1280px;
+      margin: 0 auto;
+      padding: 18px 20px 44px;
+    }
+
+    .topbar {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 12px;
+      margin-bottom: 10px;
+    }
+
+    .back {
+      display: inline-flex;
+      align-items: center;
+      color: var(--muted);
+      text-decoration: none;
+      font-size: 14px;
+      font-weight: 500;
+      border-bottom: 1px solid transparent;
+    }
+
+    .back:hover {
+      color: var(--ink);
+      border-bottom-color: var(--line);
+    }
+
+    .local-tag {
+      font-size: 12px;
+      color: var(--muted);
+      background: var(--surface);
+      border: 1px solid var(--line);
+      border-radius: 6px;
+      padding: 4px 10px;
+      white-space: nowrap;
+    }
+
+    header {
+      margin-bottom: 12px;
+    }
+
+    h1 {
+      margin: 0 0 4px;
+      font-size: clamp(22px, 2.8vw, 28px);
+      font-weight: 700;
+      letter-spacing: -0.02em;
+      line-height: 1.15;
+    }
+
+    .lead {
+      max-width: 820px;
+      margin: 0;
+      color: var(--muted);
+      font-size: 14px;
+    }
+
+    /* Accessible tabs */
+    .tabs {
+      margin-top: 12px;
+    }
+
+    .tablist {
+      display: flex;
+      overflow-x: auto;
+      border-bottom: 1px solid var(--line);
+      scrollbar-width: none;
+      gap: 4px;
+    }
+
+    .tablist::-webkit-scrollbar { display: none; }
+
+    .tablist [role="tab"] {
+      position: relative;
+      flex: none;
+      appearance: none;
+      background: transparent;
+      border: 0;
+      padding: 9px 16px 10px;
+      font-size: 14px;
+      font-weight: 600;
+      color: var(--muted);
+      cursor: pointer;
+      white-space: nowrap;
+    }
+
+    .tablist [role="tab"]:hover {
+      color: var(--ink);
+    }
+
+    .tablist [role="tab"][aria-selected="true"] {
+      color: var(--brand);
+    }
+
+    .tablist [role="tab"][aria-selected="true"]::after {
+      content: "";
+      position: absolute;
+      inset: auto 0 0;
+      border-block-end: 3px solid var(--brand);
+    }
+
+    .tablist [role="tab"]:focus-visible,
+    button:focus-visible,
+    select:focus-visible,
+    input:focus-visible,
+    .file-btn:focus-within,
+    .table-wrap:focus-visible,
+    a:focus-visible {
+      outline: 2px solid var(--brand);
+      outline-offset: 2px;
+    }
+
+    /* Do not place padding, borders, or margins on [role="tabpanel"] directly (hidden="until-found") */
+    .panel-inner {
+      padding-top: 12px;
+    }
+
+    /* Dropzone */
+    .dropzone {
+      background: var(--surface);
+      border: 1.5px dashed #b9c3ce;
+      border-radius: var(--radius);
+      padding: 10px 14px;
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: center;
+      gap: 10px;
+      margin-bottom: 10px;
+    }
+
+    .dropzone.is-over {
+      border-color: var(--brand);
+      background: var(--brand-soft);
+    }
+
+    .dropzone-copy strong {
+      display: block;
+      font-size: 14px;
+      font-weight: 600;
+      margin-bottom: 2px;
+    }
+
+    .dropzone-copy span {
+      font-size: 13px;
+      color: var(--muted);
+    }
+
+    .dropzone-actions {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      align-items: center;
+    }
+
+    .file-btn {
+      position: relative;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      padding: 9px 14px;
+      border-radius: 8px;
+      border: 1px solid var(--brand);
+      background: var(--brand);
+      color: #ffffff;
+      font-size: 13px;
+      font-weight: 600;
+      cursor: pointer;
+      white-space: nowrap;
+    }
+
+    .file-btn:hover {
+      background: var(--brand-dark);
+      border-color: var(--brand-dark);
+    }
+
+    .file-btn.secondary {
+      background: var(--surface);
+      color: var(--ink);
+      border-color: var(--line);
+    }
+
+    .file-btn.secondary:hover {
+      background: var(--surface-alt);
+      border-color: #bcc5cf;
+    }
+
+    .file-btn input[type="file"] {
+      position: absolute;
+      width: 1px;
+      height: 1px;
+      opacity: 0;
+      overflow: hidden;
+      pointer-events: none;
+    }
+
+    button {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      border-radius: 8px;
+      padding: 9px 14px;
+      border: 1px solid var(--line);
+      background: var(--surface);
+      color: var(--ink);
+      font-size: 13px;
+      font-weight: 500;
+      cursor: pointer;
+      white-space: nowrap;
+    }
+
+    button:hover:not(:disabled) {
+      background: var(--surface-alt);
+      border-color: #bcc5cf;
+    }
+
+    button.primary {
+      background: var(--brand);
+      border-color: var(--brand);
+      color: #ffffff;
+      font-weight: 600;
+    }
+
+    button.primary:hover:not(:disabled) {
+      background: var(--brand-dark);
+      border-color: var(--brand-dark);
+    }
+
+    button:disabled {
+      opacity: 0.45;
+      cursor: not-allowed;
+    }
+
+    input[type="text"],
+    input[type="search"],
+    input[type="number"],
+    select {
+      padding: 8px 11px;
+      border-radius: 8px;
+      border: 1px solid var(--line);
+      background: var(--surface);
+      color: var(--ink);
+      font-size: 13px;
+    }
+
+    /* Status banner */
+    .status-bar {
+      min-height: 20px;
+      margin-bottom: 10px;
+      padding: 7px 12px;
+      border-radius: 8px;
+      background: var(--surface);
+      border: 1px solid var(--line);
+      font-size: 13px;
+      color: var(--muted);
+    }
+
+    .status-bar.is-ok {
+      background: var(--brand-soft);
+      border-color: #c3ddd6;
+      color: var(--brand-dark);
+    }
+
+    .status-bar.is-warn {
+      background: var(--warn-soft);
+      border-color: #ecd4ae;
+      color: var(--warn);
+    }
+
+    .status-bar.is-err {
+      background: var(--err-soft);
+      border-color: #ecc4be;
+      color: var(--err);
+    }
+
+    /* Hairline ledger KPI bar */
+    .ledger {
+      background: var(--surface);
+      border: 1px solid var(--line);
+      border-radius: var(--radius);
+      display: grid;
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+      margin-bottom: 10px;
+      overflow: hidden;
+    }
+
+    .ledger.diff-ledger {
+      grid-template-columns: repeat(6, minmax(0, 1fr));
+    }
+
+    .ledger-item {
+      padding: 9px 14px;
+      border-right: 1px solid var(--line);
+      min-width: 0;
+    }
+
+    .ledger-item:last-child {
+      border-right: 0;
+    }
+
+    .ledger-num {
+      font-size: 20px;
+      font-weight: 700;
+      line-height: 1.15;
+      font-variant-numeric: tabular-nums;
+      color: var(--ink);
+    }
+
+    .ledger-lbl {
+      font-size: 12px;
+      color: var(--muted);
+      margin-top: 3px;
+    }
+
+    .ledger-item.is-err .ledger-num { color: var(--err); }
+    .ledger-item.is-warn .ledger-num { color: var(--warn); }
+    .ledger-item.is-ok .ledger-num { color: var(--brand); }
+
+    /* Toolbar */
+    .toolbar {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+      margin-bottom: 10px;
+    }
+
+    .tool-group {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .search-input {
+      min-width: 260px;
+    }
+
+    .threshold-field {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      font-size: 13px;
+      color: var(--muted);
+      background: var(--surface);
+      border: 1px solid var(--line);
+      border-radius: 8px;
+      padding: 4px 10px 4px 12px;
+    }
+
+    .threshold-field input[type="number"] {
+      width: 64px;
+      padding: 4px 8px;
+      text-align: right;
+      font-variant-numeric: tabular-nums;
+    }
+
+    .section-head {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: center;
+      gap: 10px;
+      margin: 8px 0 8px;
+    }
+
+    .section-meta {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: baseline;
+      gap: 10px;
+    }
+
+    .section-head h2 {
+      margin: 0;
+      font-size: 15px;
+      font-weight: 600;
+    }
+
+    .section-head span {
+      font-size: 12px;
+      color: var(--muted);
+    }
+
+    .section-actions {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .table-note {
+      margin: 8px 0 0;
+      font-size: 12px;
+      color: var(--muted);
+    }
+
+    /* Responsive table: no nested vertical scroll container on desktop */
+    .table-wrap {
+      background: var(--surface);
+      border: 1px solid var(--line);
+      border-radius: var(--radius);
+      overflow-x: auto;
+      overflow-y: visible;
+      max-inline-size: 100%;
+      container-type: inline-size;
+    }
+
+    table {
+      width: 100%;
+      border-collapse: separate;
+      border-spacing: 0;
+      font-size: 13px;
+      min-width: 900px;
+    }
+
+    table.diff-table {
+      min-width: 760px;
+    }
+
+    th, td {
+      text-align: left;
+      padding: 8px 10px;
+      border-bottom: 1px solid var(--line);
+      vertical-align: top;
+    }
+
+    thead th {
+      background: #eef1f3;
+      color: var(--muted);
+      font-weight: 600;
+      font-size: 12px;
+      white-space: nowrap;
+      border-bottom: 1px solid var(--line);
+    }
+
+    thead th:first-child {
+      position: sticky;
+      inset-inline-start: 0;
+      z-index: 4;
+    }
+
+    tbody th {
+      position: sticky;
+      inset-inline-start: 0;
+      z-index: 1;
+      background: var(--surface);
+      font-weight: 600;
+      font-variant-numeric: tabular-nums;
+      white-space: nowrap;
+      border-right: 1px solid #eef1f4;
+    }
+
+    tbody tr.has-err td,
+    tbody tr.has-err th {
+      background: #fff8f7;
+    }
+
+    tbody tr.has-warn td,
+    tbody tr.has-warn th {
+      background: #fffcf5;
+    }
+
+    tbody tr.is-new td,
+    tbody tr.is-new th {
+      background: #f5fbf9;
+    }
+
+    tbody tr.is-removed td,
+    tbody tr.is-removed th {
+      background: #f8f9fa;
+      color: var(--muted);
+    }
+
+    tbody tr:last-child td,
+    tbody tr:last-child th {
+      border-bottom: 0;
+    }
+
+    .tabular {
+      font-variant-numeric: tabular-nums;
+      white-space: nowrap;
+    }
+
+    /* Inline editable cell inputs (override generic input[type="text"] specificity) */
+    input[type="text"].cell-input {
+      width: 100%;
+      min-width: 68px;
+      padding: 5px 6px;
+      border: 1px solid transparent;
+      border-radius: 6px;
+      background: transparent;
+      font-size: 13px;
+      line-height: 1.35;
+      color: inherit;
+    }
+
+    input[type="text"].cell-input:hover {
+      border-color: var(--line);
+      background: var(--surface);
+    }
+
+    input[type="text"].cell-input:focus {
+      border-color: var(--brand);
+      background: var(--surface);
+    }
+
+    input[type="text"].cell-input.sku-input {
+      width: 82px;
+      font-weight: 600;
+      font-variant-numeric: tabular-nums;
+    }
+
+    input[type="text"].cell-input.name-input {
+      min-width: 260px;
+    }
+
+    input[type="text"].cell-input.brand-input {
+      min-width: 104px;
+    }
+
+    input[type="text"].cell-input.weight-input {
+      width: 82px;
+    }
+
+    input[type="text"].cell-input.price-input {
+      width: 98px;
+      text-align: right;
+      font-variant-numeric: tabular-nums;
+    }
+
+    input[type="text"].cell-input.photo-input {
+      min-width: 150px;
+    }
+
+    input[type="text"].cell-input.is-missing {
+      border-color: #e9c996;
+      background: #fffdf8;
+    }
+
+    input[type="text"].cell-input.is-invalid {
+      border-color: #e4a9a2;
+      background: #fff5f4;
+    }
+
+    .badges {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 4px;
+      min-width: 170px;
+    }
+
+    .badge {
+      display: inline-block;
+      padding: 2px 7px;
+      border-radius: 5px;
+      font-size: 11px;
+      font-weight: 600;
+      line-height: 1.45;
+      white-space: nowrap;
+    }
+
+    .b-err { background: var(--err-soft); color: var(--err); }
+    .b-warn { background: var(--warn-soft); color: var(--warn); }
+    .b-ok { background: var(--brand-soft); color: var(--brand-dark); }
+    .b-muted { background: #eef1f4; color: var(--muted); }
+
+    .row-del {
+      padding: 5px 9px;
+      font-size: 12px;
+      color: var(--muted);
+      border-color: transparent;
+      background: transparent;
+    }
+
+    .row-del:hover:not(:disabled) {
+      color: var(--err);
+      border-color: #ecc4be;
+      background: var(--err-soft);
+    }
+
+    /* Diff upload slots */
+    .diff-uploads {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 10px;
+      margin-bottom: 10px;
+    }
+
+    .diff-slot {
+      margin-bottom: 0;
+      padding: 10px 14px;
+    }
+
+    .diff-slot .file-meta {
+      display: block;
+      font-size: 12px;
+      color: var(--brand-dark);
+      font-weight: 500;
+      margin-top: 4px;
+    }
+
+    .empty-row td {
+      text-align: center;
+      padding: 28px 16px;
+      color: var(--muted);
+    }
+
+    .delta-up { color: var(--err); font-weight: 600; }
+    .delta-down { color: var(--brand); font-weight: 600; }
+
+    .note {
+      margin-top: 18px;
+      font-size: 12px;
+      color: var(--muted);
+      max-width: 820px;
+    }
+
+    @container (width < 680px) {
+      table, table.diff-table {
+        min-width: 0;
+      }
+
+      table, thead, tbody, tr, th, td {
+        display: block;
+      }
+
+      thead {
+        display: none;
+      }
+
+      tbody tr {
+        margin: 10px;
+        border: 1px solid var(--line);
+        border-radius: 9px;
+        overflow: hidden;
+      }
+
+      tbody tr th,
+      tbody tr.has-err th,
+      tbody tr.has-warn th,
+      tbody tr.is-new th,
+      tbody tr.is-removed th {
+        position: static;
+        background: #eef1f3;
+        border-right: 0;
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        gap: 10px;
+        padding: 9px 12px;
+      }
+
+      tbody th::before {
+        content: attr(data-label);
+        font-size: 11px;
+        font-weight: 600;
+        color: var(--muted);
+      }
+
+      tbody td {
+        display: grid;
+        grid-template-columns: 112px minmax(0, 1fr);
+        align-items: center;
+        gap: 8px;
+        padding: 8px 12px;
+        white-space: normal;
+      }
+
+      tbody td::before {
+        content: attr(data-label) ": ";
+        font-size: 12px;
+        color: var(--muted);
+        font-weight: 500;
+      }
+
+      tbody td.empty-cell {
+        display: block;
+      }
+
+      tbody td.empty-cell::before {
+        content: none;
+      }
+
+      .cell-input,
+      input[type="text"].cell-input.sku-input,
+      input[type="text"].cell-input.name-input,
+      input[type="text"].cell-input.brand-input,
+      input[type="text"].cell-input.weight-input,
+      input[type="text"].cell-input.price-input,
+      input[type="text"].cell-input.photo-input {
+        width: 100%;
+        min-width: 0;
+        text-align: left;
+      }
+
+      input[type="text"].cell-input.sku-input {
+        max-width: 160px;
+      }
+
+      .badges {
+        min-width: 0;
+      }
+    }
+
+    @media (max-width: 860px) {
+      .ledger {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+      }
+
+      .ledger-item:nth-child(2n) {
+        border-right: 0;
+      }
+
+      .ledger-item:nth-child(-n+2) {
+        border-bottom: 1px solid var(--line);
+      }
+
+      .ledger.diff-ledger {
+        grid-template-columns: repeat(3, minmax(0, 1fr));
+      }
+
+      .ledger.diff-ledger .ledger-item:nth-child(2n) {
+        border-right: 1px solid var(--line);
+      }
+
+      .ledger.diff-ledger .ledger-item:nth-child(3n) {
+        border-right: 0;
+      }
+
+      .ledger.diff-ledger .ledger-item:nth-child(-n+3) {
+        border-bottom: 1px solid var(--line);
+      }
+
+      .diff-uploads {
+        grid-template-columns: 1fr;
+      }
+    }
+
+    @media (max-width: 560px) {
+      .wrap {
+        padding: 20px 12px 48px;
+      }
+
+      .tablist {
+        gap: 2px;
+      }
+
+      .tablist [role="tab"] {
+        padding: 8px 10px 9px;
+        font-size: 13px;
+      }
+
+      .topbar {
+        flex-wrap: wrap;
+      }
+
+      .ledger.diff-ledger {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+      }
+
+      .ledger.diff-ledger .ledger-item:nth-child(3n) {
+        border-right: 1px solid var(--line);
+      }
+
+      .ledger.diff-ledger .ledger-item:nth-child(2n) {
+        border-right: 0;
+      }
+
+      .ledger.diff-ledger .ledger-item:nth-child(-n+4) {
+        border-bottom: 1px solid var(--line);
+      }
+
+      .search-input {
+        min-width: 100%;
+      }
+
+      .tool-group {
+        width: 100%;
+      }
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      * {
+        scroll-behavior: auto !important;
+        transition: none !important;
+        animation: none !important;
+      }
+    }
+  </style>
+</head>
+<body>
+  <main class="wrap">
+    <div class="topbar">
+      <a class="back" href="../index.html">Назад к портфолио</a>
+      <span class="local-tag">Работает локально в браузере</span>
+    </div>
+
+    <header>
+      <h1>Аудит и сверка прайс-листов</h1>
+      <p class="lead">Открывает Excel (.xlsx, .xls, .ods) и CSV в кодировках UTF-8 и Windows-1251, ищет дубли и ошибки заполнения, позволяет править ячейки прямо в таблице, сверяет старый и новый прайс и выгружает готовый отчет.</p>
+    </header>
+
+    <div class="tabs">
+      <div class="tablist" role="tablist" focusgroup="tablist nomemory" aria-label="Режимы работы">
+        <button type="button" role="tab" id="tab-audit" aria-selected="true" focusgroupstart>Проверка и очистка прайса</button>
+        <button type="button" role="tab" id="tab-diff" aria-selected="false" tabindex="-1">Сверка двух прайсов</button>
+      </div>
+
+      <div role="tabpanel" id="panel-audit" aria-labelledby="tab-audit">
+        <div class="panel-inner">
+          <div class="dropzone" id="auditDropzone">
+            <div class="dropzone-copy">
+              <strong>Перетащите файл каталога сюда или выберите с диска</strong>
+              <span>Поддерживаются .xlsx, .xls, .ods, .csv и .tsv. Колонки определяются по русским и английским заголовкам.</span>
+            </div>
+            <div class="dropzone-actions">
+              <label class="file-btn">Загрузить файл<input id="auditFileInput" type="file" accept=".xlsx,.xls,.ods,.csv,.tsv,.txt"></label>
+              <button type="button" id="downloadDemoAuditBtn">Скачать демо .xlsx</button>
+            </div>
+          </div>
+
+          <div class="status-bar" id="auditStatus" role="status" aria-live="polite">
+            Загружен демонстрационный каталог (14 позиций). Все правки и проверка происходят в браузере.
+          </div>
+
+          <section class="ledger" aria-label="Сводка проверки">
+            <div class="ledger-item"><div class="ledger-num" id="sTotal">0</div><div class="ledger-lbl">Всего строк</div></div>
+            <div class="ledger-item is-err"><div class="ledger-num" id="sErr">0</div><div class="ledger-lbl">С критичными ошибками</div></div>
+            <div class="ledger-item is-warn"><div class="ledger-num" id="sWarn">0</div><div class="ledger-lbl">Требуют проверки</div></div>
+            <div class="ledger-item is-ok"><div class="ledger-num" id="sOk">0</div><div class="ledger-lbl">Готовы к выгрузке</div></div>
+          </section>
+
+          <div class="toolbar">
+            <div class="tool-group">
+              <button type="button" class="primary" id="fixFormatBtn">Починить цены и пробелы</button>
+              <button type="button" id="removeDupesBtn">Удалить полные дубли</button>
+              <button type="button" id="undoBtn" disabled>Отменить</button>
+              <button type="button" id="addRowBtn">+ Добавить строку</button>
+              <button type="button" id="resetBtn">Сбросить к демо</button>
+            </div>
+            <div class="tool-group">
+              <input type="search" class="search-input" id="auditSearch" placeholder="Поиск по артикулу, названию, бренду" aria-label="Поиск по таблице">
+              <select id="auditFilter" aria-label="Фильтр строк">
+                <option value="all">Все строки</option>
+                <option value="issues">С ошибками и предупреждениями</option>
+                <option value="err">Только критичные ошибки</option>
+                <option value="ok">Только чистые</option>
+              </select>
+            </div>
+          </div>
+
+          <div class="section-head">
+            <div class="section-meta">
+              <h2 id="auditTableTitle">Таблица каталога</h2>
+              <span id="auditShowing">Показано: 0</span>
+            </div>
+            <div class="section-actions">
+              <button type="button" class="primary" id="exportCleanXlsxBtn">Скачать чистый .xlsx</button>
+              <button type="button" id="exportAuditReportBtn">Отчет .xlsx</button>
+              <button type="button" id="exportCleanCsvBtn">CSV</button>
+            </div>
+          </div>
+
+          <div tabindex="0" role="region" aria-labelledby="auditTableTitle" class="table-wrap">
+            <table>
+              <thead>
+                <tr>
+                  <th scope="col">Артикул</th>
+                  <th scope="col">Название товара</th>
+                  <th scope="col">Бренд</th>
+                  <th scope="col">Вес / объем</th>
+                  <th scope="col">Цена, ₽</th>
+                  <th scope="col">Фото (URL)</th>
+                  <th scope="col">Проверка</th>
+                  <th scope="col">Действие</th>
+                </tr>
+              </thead>
+              <tbody id="auditTbody"></tbody>
+            </table>
+          </div>
+
+          <p class="table-note">Файлы сохраняются локально без отправки на сервер. CSV пишется в UTF-8 с BOM и защитой от формул.</p>
+        </div>
+      </div>
+
+      <div role="tabpanel" id="panel-diff" aria-labelledby="tab-diff" hidden="until-found">
+        <div class="panel-inner">
+          <div class="diff-uploads">
+            <div class="dropzone diff-slot" id="oldDropzone">
+              <div class="dropzone-copy">
+                <strong>Старый прайс (было)</strong>
+                <span>Файл .xlsx, .xls, .ods или .csv</span>
+                <span class="file-meta" id="oldMeta">Демо-данные: 12 позиций</span>
+              </div>
+              <label class="file-btn secondary">Выбрать<input id="oldFileInput" type="file" accept=".xlsx,.xls,.ods,.csv,.tsv,.txt"></label>
+            </div>
+
+            <div class="dropzone diff-slot" id="newDropzone">
+              <div class="dropzone-copy">
+                <strong>Новый прайс (стало)</strong>
+                <span>Файл .xlsx, .xls, .ods или .csv</span>
+                <span class="file-meta" id="newMeta">Демо-данные: 13 позиций</span>
+              </div>
+              <label class="file-btn secondary">Выбрать<input id="newFileInput" type="file" accept=".xlsx,.xls,.ods,.csv,.tsv,.txt"></label>
+            </div>
+          </div>
+
+          <div class="status-bar" id="diffStatus" role="status" aria-live="polite">
+            Загружена демонстрационная пара прайсов. Поменяйте порог скачка или загрузите свои файлы.
+          </div>
+          <div class="status-bar is-warn" id="diffWarnings" role="status" aria-live="polite" hidden></div>
+
+          <section class="ledger diff-ledger" aria-label="Сводка сверки">
+            <div class="ledger-item is-err"><div class="ledger-num" id="dUp">0</div><div class="ledger-lbl">Подорожали</div></div>
+            <div class="ledger-item is-ok"><div class="ledger-num" id="dDown">0</div><div class="ledger-lbl">Подешевели</div></div>
+            <div class="ledger-item is-warn"><div class="ledger-num" id="dJump">0</div><div class="ledger-lbl" id="dJumpLbl">Резкие скачки (от 15%)</div></div>
+            <div class="ledger-item is-ok"><div class="ledger-num" id="dNew">0</div><div class="ledger-lbl">Новые</div></div>
+            <div class="ledger-item is-warn"><div class="ledger-num" id="dRemoved">0</div><div class="ledger-lbl">Пропали</div></div>
+            <div class="ledger-item"><div class="ledger-num" id="dSame">0</div><div class="ledger-lbl">Без изменений</div></div>
+          </section>
+
+          <div class="toolbar">
+            <div class="tool-group">
+              <button type="button" id="resetDiffDemoBtn">Загрузить демо-пару</button>
+              <button type="button" id="downloadDemoOldBtn">Старый .xlsx</button>
+              <button type="button" id="downloadDemoNewBtn">Новый .xlsx</button>
+              <label class="threshold-field" for="jumpThreshold">
+                <span>Порог скачка, %</span>
+                <input type="number" id="jumpThreshold" min="1" max="200" step="any" value="15">
+              </label>
+            </div>
+            <div class="tool-group">
+              <input type="search" class="search-input" id="diffSearch" placeholder="Поиск по артикулу или названию" aria-label="Поиск по сверке">
+              <select id="diffFilter" aria-label="Фильтр сверки">
+                <option value="all">Все позиции</option>
+                <option value="changed">Только изменения</option>
+                <option value="up">Подорожали</option>
+                <option value="down">Подешевели</option>
+                <option value="jump">Резкие скачки</option>
+                <option value="new">Новые</option>
+                <option value="removed">Пропали</option>
+                <option value="invalid">Некорректная цена</option>
+                <option value="same">Без изменений</option>
+              </select>
+            </div>
+          </div>
+
+          <div class="section-head">
+            <div class="section-meta">
+              <h2 id="diffTableTitle">Результат сверки</h2>
+              <span id="diffShowing">Показано: 0</span>
+            </div>
+            <div class="section-actions">
+              <span>2 листа: Изменения и Полная сверка</span>
+              <button type="button" class="primary" id="exportDiffXlsxBtn">Скачать сверку .xlsx</button>
+            </div>
+          </div>
+
+          <div tabindex="0" role="region" aria-labelledby="diffTableTitle" class="table-wrap">
+            <table class="diff-table">
+              <thead>
+                <tr>
+                  <th scope="col">Артикул</th>
+                  <th scope="col">Название товара</th>
+                  <th scope="col">Было, ₽</th>
+                  <th scope="col">Стало, ₽</th>
+                  <th scope="col">Разница</th>
+                  <th scope="col">Статус</th>
+                </tr>
+              </thead>
+              <tbody id="diffTbody"></tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <p class="note">Все товары и цены в демо-примере выдуманы. Библиотека SheetJS подключена локально, поэтому чтение и создание файлов Excel работают без внешних сервисов. Данные не покидают браузер.</p>
+  </main>
+
+  <script>
+    const SAMPLE_CATALOG = [
+      { sku: 'ML-101', name: '  Молоко   пастеризованное 3,2%  ', brand: '  Ферма  Юга ', weight: '900 мл', price: '98', photo: 'https://cdn.example.ru/catalog/ml-101.jpg' },
+      { sku: 'ML-102', name: 'Молоко пастеризованное 2,5%', brand: 'Ферма Юга', weight: '900 мл', price: '92', photo: 'https://cdn.example.ru/catalog/ml-102.jpg' },
+      { sku: 'ML-101', name: 'Молоко пастеризованное 3,2%', brand: 'Ферма Юга', weight: '900 мл', price: '98', photo: 'https://cdn.example.ru/catalog/ml-101.jpg' },
+      { sku: 'TH-204', name: 'Термокружка стальная матовая', brand: 'Sever', weight: '500 мл', price: '1 490,50 ₽', photo: 'https://cdn.example.ru/catalog/th-204.jpg' },
+      { sku: 'TH-205', name: 'Термокружка стальная матовая', brand: 'Sever', weight: '500 мл', price: '1550', photo: 'https://cdn.example.ru/catalog/th-205.jpg' },
+      { sku: 'CF-301', name: 'Кофе зерновой арабика', brand: 'RoastLab', weight: '', price: '1120', photo: 'https://cdn.example.ru/catalog/cf-301.jpg' },
+      { sku: 'CF-302', name: 'Кофе молотый эспрессо', brand: 'RoastLab', weight: '250 г', price: '0', photo: 'https://cdn.example.ru/catalog/cf-302.jpg' },
+      { sku: 'CF-303', name: 'Какао порошок алкализованный', brand: 'RoastLab', weight: '200 г', price: '-150', photo: 'https://cdn.example.ru/catalog/cf-303.jpg' },
+      { sku: 'SN-410', name: 'Пастила яблочная без сахара', brand: 'Сады', weight: '100 г', price: '215', photo: '' },
+      { sku: 'SN-411', name: 'Орехи миндаль жареный', brand: 'Сады', weight: '200 г', price: '380 руб.', photo: 'https://cdn.example.ru/catalog/sn-411.jpg' },
+      { sku: 'KT-501', name: 'Кетчуп томатный классический', brand: 'Поле', weight: '350 г', price: '140,00', photo: 'photo_7.jpg' },
+      { sku: 'KT-502', name: 'Соус чесночный', brand: '', weight: '250 г', price: '115', photo: 'https://cdn.example.ru/catalog/kt-502.jpg' },
+      { sku: 'GR-550', name: 'Овсяные хлопья долгая варка', brand: 'Поле', weight: '500 г', price: '89', photo: 'https://cdn.example.ru/catalog/gr-550.jpg' },
+      { sku: 'BT-601', name: 'Батарейки AA упаковка 4 шт', brand: 'Power', weight: '4 шт', price: '99999', photo: 'https://cdn.example.ru/catalog/bt-601.jpg' }
+    ];
+
+    const SAMPLE_OLD_PRICE = [
+      { sku: 'ML-101', name: 'Молоко пастеризованное 3,2%', brand: 'Ферма Юга', weight: '900 мл', price: '98', photo: '' },
+      { sku: 'ML-102', name: 'Молоко пастеризованное 2,5%', brand: 'Ферма Юга', weight: '900 мл', price: '92', photo: '' },
+      { sku: 'TH-204', name: 'Термокружка стальная матовая', brand: 'Sever', weight: '500 мл', price: '1490', photo: '' },
+      { sku: 'CF-301', name: 'Кофе зерновой арабика', brand: 'RoastLab', weight: '1 кг', price: '1120', photo: '' },
+      { sku: 'CF-302', name: 'Кофе молотый эспрессо', brand: 'RoastLab', weight: '250 г', price: '420', photo: '' },
+      { sku: 'SN-410', name: 'Пастила яблочная без сахара', brand: 'Сады', weight: '100 г', price: '215', photo: '' },
+      { sku: 'SN-411', name: 'Орехи миндаль жареный', brand: 'Сады', weight: '200 г', price: '380', photo: '' },
+      { sku: 'KT-501', name: 'Кетчуп томатный классический', brand: 'Поле', weight: '350 г', price: '140', photo: '' },
+      { sku: 'KT-502', name: 'Соус чесночный', brand: 'Поле', weight: '250 г', price: '115', photo: '' },
+      { sku: 'GR-550', name: 'Овсяные хлопья долгая варка', brand: 'Поле', weight: '500 г', price: '89', photo: '' },
+      { sku: 'CH-701', name: 'Чай черный листовой Ассам', brand: 'Лист', weight: '100 г', price: '260', photo: '' },
+      { sku: 'MS-810', name: 'Мед цветочный разнотравье', brand: 'Пасека', weight: '300 г', price: '390', photo: '' }
+    ];
+
+    const SAMPLE_NEW_PRICE = [
+      { sku: 'ML-101', name: 'Молоко пастеризованное 3,2%', brand: 'Ферма Юга', weight: '900 мл', price: '98', photo: '' },
+      { sku: 'ML-102', name: 'Молоко пастеризованное 2,5%', brand: 'Ферма Юга', weight: '900 мл', price: '92', photo: '' },
+      { sku: 'TH-204', name: 'Термокружка стальная матовая', brand: 'Sever', weight: '500 мл', price: '1850', photo: '' },
+      { sku: 'CF-301', name: 'Кофе зерновой арабика', brand: 'RoastLab', weight: '1 кг', price: '1470', photo: '' },
+      { sku: 'CF-302', name: 'Кофе молотый эспрессо', brand: 'RoastLab', weight: '250 г', price: '441', photo: '' },
+      { sku: 'SN-410', name: 'Пастила яблочная без сахара', brand: 'Сады', weight: '100 г', price: '215', photo: '' },
+      { sku: 'SN-411', name: 'Орехи миндаль жареный', brand: 'Сады', weight: '200 г', price: '350', photo: '' },
+      { sku: 'KT-501', name: 'Кетчуп томатный классический', brand: 'Поле', weight: '350 г', price: '140', photo: '' },
+      { sku: 'KT-502', name: 'Соус чесночный', brand: 'Поле', weight: '250 г', price: '115', photo: '' },
+      { sku: 'GR-550', name: 'Овсяные хлопья долгая варка', brand: 'Поле', weight: '500 г', price: '72', photo: '' },
+      { sku: 'CH-701', name: 'Чай черный листовой Ассам', brand: 'Лист', weight: '100 г', price: '260', photo: '' },
+      { sku: 'BT-601', name: 'Батарейки AA упаковка 4 шт', brand: 'Power', weight: '4 шт', price: '299', photo: '' },
+      { sku: 'SP-905', name: 'Термос походный стальной', brand: 'Sever', weight: '1000 мл', price: '2390', photo: '' }
+    ];
+
+    const FIELD_LABELS = {
+      sku: 'Артикул',
+      name: 'Название',
+      brand: 'Бренд',
+      weight: 'Вес / объем',
+      price: 'Цена, ₽',
+      photo: 'Фото (URL)'
+    };
+
+    const HEADER_PATTERNS = {
+      sku: {
+        exact: /^(sku|артикул|код|код товара|арт\.?|vendor\s*code|баркод|штрихкод)$/i,
+        partial: /sku|артикул|код|баркод|штрихкод/i
+      },
+      name: {
+        exact: /^(name|название|название товара|наименование|товар|позиция|title)$/i,
+        partial: /name|назван|наименован|товар|позиц|title/i
+      },
+      brand: {
+        exact: /^(brand|бренд|производитель|марка)$/i,
+        partial: /brand|бренд|производ|марка|торгов/i
+      },
+      weight: {
+        exact: /^(weight|вес|объем|объём|вес\s*\/\s*объем|фасовка|размер|масса)$/i,
+        partial: /weight|вес|об[ъь]?[её]м|фасов|размер|габарит|масса/i
+      },
+      price: {
+        exact: /^(price|цена|стоимость|ррц|прайс|цена,\s*₽)$/i,
+        partial: /price|цен|стоимост|ррц|прайс/i
+      },
+      photo: {
+        exact: /^(photo|фото|фото\s*\(url\)|url фото|img|image|ссылка на фото)$/i,
+        partial: /photo|фото|img|image|картинк|изображ|ссылк/i
+      }
+    };
+
+    const cloneRows = list => list.map(r => ({
+      sku: String(r.sku ?? ''),
+      name: String(r.name ?? ''),
+      brand: String(r.brand ?? ''),
+      weight: String(r.weight ?? ''),
+      price: String(r.price ?? ''),
+      photo: String(r.photo ?? '')
+    }));
+
+    const normalizeText = s => String(s ?? '').trim().toLowerCase().replace(/\s+/g, ' ');
+    const collapseSpaces = s => String(s ?? '').trim().replace(/\s+/g, ' ');
+
+    function pluralRu(n, one, few, many) {
+      const abs = Math.abs(Math.trunc(n)) % 100;
+      const d = abs % 10;
+      if (abs >= 11 && abs <= 19) return many;
+      if (d === 1) return one;
+      if (d >= 2 && d <= 4) return few;
+      return many;
+    }
+
+    function escapeHtml(s) {
+      return String(s ?? '').replace(/[&<>"']/g, ch => ({
+        '&': '&amp;',
+        '<': '&lt;',
+        '>': '&gt;',
+        '"': '&quot;',
+        "'": '&#39;'
+      }[ch]));
+    }
+
+    function parsePriceDetails(raw) {
+      const rawStr = String(raw ?? '');
+      const str = rawStr.trim();
+      if (!str) return { num: NaN, cleaned: '', isDirtyFormat: false, isEmpty: true };
+      const hasOuterSpaces = rawStr !== str;
+      const isPlainNumber = /^-?\d+(\.\d+)?$/.test(str);
+      let cleaned = str
+        .replace(/[\u00A0\u202F\s]+/g, '')
+        .replace(/(руб\.?|р\.?|₽|usd|\$|eur|€)/gi, '');
+
+      const hasComma = cleaned.includes(',');
+      const hasDot = cleaned.includes('.');
+      if (/^[-+]?\d+(\.\d+)?[eE][-+]?\d+$/.test(cleaned)) {
+        // Scientific notation: keep as-is
+      } else if (hasComma && hasDot) {
+        if (cleaned.lastIndexOf(',') > cleaned.lastIndexOf('.')) {
+          cleaned = cleaned.replace(/\./g, '').replace(',', '.');
+        } else {
+          cleaned = cleaned.replace(/,/g, '');
+        }
+      } else if (/^[-+]?[1-9]\d{0,2}(,\d{3})+$/.test(cleaned)) {
+        // US/Excel integer thousands separator: 1,490 or 1,250,000
+        cleaned = cleaned.replace(/,/g, '');
+      } else if (/^[-+]?[1-9]\d{0,2}(\.\d{3}){2,}$/.test(cleaned)) {
+        // EU multi-group integer thousands separator: 1.234.567
+        cleaned = cleaned.replace(/\./g, '');
+      } else if (hasComma) {
+        cleaned = cleaned.replace(',', '.');
+      }
+
+      const isSci = /^[-+]?\d+(\.\d+)?[eE][-+]?\d+$/.test(cleaned);
+      const isDec = /^[-+]?\d+(\.\d+)?$/.test(cleaned);
+      const num = (isDec || isSci) ? Number(cleaned) : NaN;
+      return {
+        num,
+        cleaned: Number.isFinite(num) ? String(num) : '',
+        isDirtyFormat: Number.isFinite(num) && num > 0 && (!isPlainNumber || hasOuterSpaces),
+        isEmpty: false
+      };
+    }
+
+    function isValidPhotoUrl(raw) {
+      const str = String(raw ?? '').trim();
+      if (!str) return true;
+      try {
+        const u = new URL(str);
+        return u.protocol === 'http:' || u.protocol === 'https:';
+      } catch {
+        return false;
+      }
+    }
+
+    function detectDelimiter(text) {
+      const candidates = [';', '\t', ','];
+      const counts = { ';': 0, '\t': 0, ',': 0 };
+      let inQuotes = false;
+      let atFieldStart = true;
+      for (let i = 0; i < text.length; i++) {
+        const ch = text[i];
+        if (inQuotes) {
+          if (ch === '"') {
+            if (text[i + 1] === '"') { i++; continue; }
+            inQuotes = false;
+          }
+          continue;
+        }
+        if (ch === '"' && atFieldStart) {
+          inQuotes = true;
+          atFieldStart = false;
+        } else if (ch === '\r' || ch === '\n') {
+          if (counts[';'] + counts['\t'] + counts[','] > 0) break;
+          atFieldStart = true;
+        } else if (ch in counts) {
+          counts[ch]++;
+          atFieldStart = true;
+        } else {
+          atFieldStart = false;
+        }
+      }
+      let best = ';';
+      let max = -1;
+      for (const c of candidates) {
+        if (counts[c] > max) {
+          max = counts[c];
+          best = c;
+        }
+      }
+      return best;
+    }
+
+    function parseCSVText(rawText) {
+      const text = String(rawText ?? '').replace(/^\uFEFF/, '');
+      const delim = detectDelimiter(text);
+      const matrix = [];
+      let row = [];
+      let field = '';
+      let inQuotes = false;
+      let atFieldStart = true;
+      let i = 0;
+
+      while (i < text.length) {
+        const ch = text[i];
+        if (inQuotes) {
+          if (ch === '"') {
+            if (text[i + 1] === '"') {
+              field += '"';
+              i += 2;
+              continue;
+            }
+            inQuotes = false;
+            i++;
+            continue;
+          }
+          field += ch;
+          i++;
+          continue;
+        }
+
+        if (ch === '"' && atFieldStart) {
+          inQuotes = true;
+          atFieldStart = false;
+          i++;
+          continue;
+        }
+        if (ch === delim) {
+          row.push(field);
+          field = '';
+          atFieldStart = true;
+          i++;
+          continue;
+        }
+        if (ch === '\r' || ch === '\n') {
+          row.push(field);
+          field = '';
+          matrix.push(row);
+          row = [];
+          atFieldStart = true;
+          if (ch === '\r' && text[i + 1] === '\n') i += 2;
+          else i++;
+          continue;
+        }
+        field += ch;
+        atFieldStart = false;
+        i++;
+      }
+      if (field.length > 0 || row.length > 0) {
+        row.push(field);
+        matrix.push(row);
+      }
+      return { matrix, delim };
+    }
+
+    function decodeCsvBytes(bytes) {
+      const hasUtf8Bom = bytes.length >= 3 && bytes[0] === 0xef && bytes[1] === 0xbb && bytes[2] === 0xbf;
+      if (hasUtf8Bom) {
+        return { text: new TextDecoder('utf-8').decode(bytes), encoding: 'UTF-8 (BOM)' };
+      }
+      try {
+        return { text: new TextDecoder('utf-8', { fatal: true }).decode(bytes), encoding: 'UTF-8' };
+      } catch {
+        return { text: new TextDecoder('windows-1251').decode(bytes), encoding: 'Windows-1251' };
+      }
+    }
+
+    function cellValueToString(val) {
+      if (val === null || val === undefined) return '';
+      if (typeof val === 'number') return Number.isFinite(val) ? String(val) : '';
+      if (val instanceof Date && Number.isFinite(val.getTime())) return val.toISOString().slice(0, 10);
+      return String(val).replace(/\r?\n+/g, ' ');
+    }
+
+    function mapMatrixToRows(rawMatrix) {
+      const matrix = rawMatrix.filter(r => Array.isArray(r) && r.some(c => cellValueToString(c).trim() !== ''));
+      if (matrix.length < 2) {
+        return { rows: [], mapped: {}, headerRow: [], mappingDesc: '' };
+      }
+      const headerRow = matrix[0].map(c => cellValueToString(c).trim());
+      const fields = ['sku', 'brand', 'weight', 'price', 'photo', 'name'];
+      const displayOrder = ['sku', 'name', 'brand', 'weight', 'price', 'photo'];
+      const mapped = {};
+      const usedIdx = new Set();
+
+      for (const f of fields) {
+        const idx = headerRow.findIndex((h, i) => !usedIdx.has(i) && HEADER_PATTERNS[f].exact.test(h));
+        if (idx >= 0) {
+          mapped[f] = idx;
+          usedIdx.add(idx);
+        }
+      }
+      for (const f of fields) {
+        if (f in mapped) continue;
+        const idx = headerRow.findIndex((h, i) => {
+          if (usedIdx.has(i)) return false;
+          if (f === 'name' && /бренд|производ|марка|торгов/i.test(h)) return false;
+          return HEADER_PATTERNS[f].partial.test(h);
+        });
+        if (idx >= 0) {
+          mapped[f] = idx;
+          usedIdx.add(idx);
+        }
+      }
+
+      const matchedByNameCount = Object.keys(mapped).length;
+      if (matchedByNameCount === 0) {
+        let nextFallback = 0;
+        for (const f of displayOrder) {
+          if (nextFallback < headerRow.length) {
+            mapped[f] = nextFallback++;
+          } else {
+            mapped[f] = -1;
+          }
+        }
+      } else {
+        for (const f of displayOrder) {
+          if (!(f in mapped)) mapped[f] = -1;
+        }
+      }
+
+      const rows = matrix.slice(1).map(cols => {
+        const get = key => {
+          const idx = mapped[key];
+          return idx >= 0 && idx < cols.length ? cellValueToString(cols[idx]) : '';
+        };
+        return {
+          sku: get('sku'),
+          name: get('name'),
+          brand: get('brand'),
+          weight: get('weight'),
+          price: get('price'),
+          photo: get('photo')
+        };
+      });
+
+      const mappingDesc = displayOrder
+        .filter(f => mapped[f] >= 0)
+        .map(f => `${FIELD_LABELS[f]}: «${headerRow[mapped[f]] || ('кол. ' + (mapped[f] + 1))}»`)
+        .join(', ');
+
+      return { rows, mapped, headerRow, mappingDesc };
+    }
+
+    async function readSpreadsheetFile(file) {
+      const ext = (file.name.split('.').pop() || '').toLowerCase();
+      const buf = await file.arrayBuffer();
+      if (['xlsx', 'xls', 'ods'].includes(ext)) {
+        if (typeof XLSX === 'undefined') {
+          throw new Error('Библиотека SheetJS не загрузилась. Проверьте папку vendor/.');
+        }
+        const u8 = new Uint8Array(buf);
+        if (ext === 'xlsx' || ext === 'ods') {
+          const isZip = u8.length >= 4 && u8[0] === 0x50 && u8[1] === 0x4b && (u8[2] === 0x03 || u8[2] === 0x05);
+          if (!isZip) {
+            throw new Error(`Файл «${file.name}» поврежден или не является настоящим .${ext}.`);
+          }
+        } else if (ext === 'xls') {
+          const isOle = u8.length >= 4 && u8[0] === 0xd0 && u8[1] === 0xcf && u8[2] === 0x11 && u8[3] === 0xe0;
+          if (!isOle) {
+            throw new Error(`Файл «${file.name}» поврежден или не является настоящим .xls.`);
+          }
+        }
+
+        let wb;
+        try {
+          wb = XLSX.read(buf, { type: 'array' });
+        } catch {
+          throw new Error(`Не удалось прочитать файл «${file.name}»: поврежденный архив или неподдерживаемая структура.`);
+        }
+
+        let chosenName = '';
+        let chosenRes = { rows: [], mapped: {}, headerRow: [], mappingDesc: '' };
+        for (const name of wb.SheetNames) {
+          const ws = wb.Sheets[name];
+          const m = XLSX.utils.sheet_to_json(ws, { header: 1, defval: '', raw: true });
+          const res = mapMatrixToRows(m);
+          if (res.rows.length > 0) {
+            chosenName = name;
+            chosenRes = res;
+            break;
+          }
+        }
+        return { ...chosenRes, sourceInfo: `Excel, лист «${chosenName || wb.SheetNames[0] || ''}»` };
+      }
+      if (['csv', 'tsv', 'txt'].includes(ext)) {
+        const bytes = new Uint8Array(buf);
+        const { text, encoding } = decodeCsvBytes(bytes);
+        const { matrix, delim } = parseCSVText(text);
+        const res = mapMatrixToRows(matrix);
+        const delimName = delim === ';' ? '«;»' : delim === '\t' ? 'табуляция' : '«,»';
+        return { ...res, encoding, delim, sourceInfo: `CSV, ${encoding}, разделитель ${delimName}` };
+      }
+      throw new Error(`Формат .${ext || 'unknown'} не поддерживается. Нужен .xlsx, .xls, .ods или .csv.`);
+    }
+
+    function guardCsvCell(value) {
+      const str = String(value ?? '');
+      if (!str) return '';
+      const first = str[0];
+      const isFormulaChar = first === '=' || first === '@' || first === '\t' || first === '\r';
+      const isSuspiciousSign = (first === '+' || first === '-') && !/^-?\d+([.,]\d+)?$/.test(str.trim());
+      const safe = (isFormulaChar || isSuspiciousSign) ? `'${str}` : str;
+      return `"${safe.replace(/"/g, '""')}"`;
+    }
+
+    function downloadBlob(blob, filename) {
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = filename;
+      document.body.appendChild(a);
+      a.click();
+      a.remove();
+      setTimeout(() => URL.revokeObjectURL(url), 1000);
+    }
+
+    function buildWorkbookFromSheets(sheets, filename) {
+      const wb = XLSX.utils.book_new();
+      for (const s of sheets) {
+        const ws = XLSX.utils.aoa_to_sheet(s.aoa);
+        if (s.widths) ws['!cols'] = s.widths.map(wch => ({ wch }));
+        XLSX.utils.book_append_sheet(wb, ws, s.name.slice(0, 31));
+      }
+      XLSX.writeFile(wb, filename);
+    }
+
+    function setStatus(el, text, tone = '') {
+      el.textContent = text;
+      el.className = 'status-bar' + (tone ? ` is-${tone}` : '');
+    }
+
+    function bindDropzone(el, onFile) {
+      const stop = e => { e.preventDefault(); e.stopPropagation(); };
+      el.addEventListener('dragenter', e => { stop(e); el.classList.add('is-over'); });
+      el.addEventListener('dragover', e => { stop(e); el.classList.add('is-over'); });
+      el.addEventListener('dragleave', e => {
+        stop(e);
+        if (!el.contains(e.relatedTarget)) el.classList.remove('is-over');
+      });
+      el.addEventListener('drop', e => {
+        stop(e);
+        el.classList.remove('is-over');
+        const file = e.dataTransfer?.files?.[0];
+        if (file) onFile(file);
+      });
+    }
+
+    // ---------- Tabs (accessible, focusgroup + roving fallback + beforematch) ----------
+    const tabs = Array.from(document.querySelectorAll('.tablist [role="tab"]'));
+    const panels = Array.from(document.querySelectorAll('[role="tabpanel"]'));
+
+    function selectTab(selectedTab, shouldFocus = false) {
+      for (const t of tabs) {
+        const active = t === selectedTab;
+        t.setAttribute('aria-selected', String(active));
+        t.toggleAttribute('focusgroupstart', active);
+        t.tabIndex = active ? 0 : -1;
+      }
+      for (const p of panels) {
+        const active = p.getAttribute('aria-labelledby') === selectedTab.id;
+        if (active) {
+          p.removeAttribute('hidden');
+        } else {
+          p.hidden = 'until-found';
+        }
+      }
+      selectedTab.scrollIntoView({ block: 'nearest', inline: 'nearest' });
+      if (shouldFocus) selectedTab.focus();
+    }
+
+    tabs.forEach((tab, idx) => {
+      tab.addEventListener('click', () => selectTab(tab));
+      tab.addEventListener('keydown', e => {
+        let nextIdx = -1;
+        if (e.key === 'ArrowRight') nextIdx = (idx + 1) % tabs.length;
+        else if (e.key === 'ArrowLeft') nextIdx = (idx - 1 + tabs.length) % tabs.length;
+        else if (e.key === 'Home') nextIdx = 0;
+        else if (e.key === 'End') nextIdx = tabs.length - 1;
+        if (nextIdx >= 0) {
+          e.preventDefault();
+          selectTab(tabs[nextIdx], true);
+        }
+      });
+    });
+
+    panels.forEach(panel => {
+      panel.addEventListener('beforematch', () => {
+        const tabId = panel.getAttribute('aria-labelledby');
+        const tab = document.getElementById(tabId);
+        if (tab) selectTab(tab);
+      });
+    });
+
+    // ---------- Tab 1: Audit & Cleaning ----------
+    let auditRows = cloneRows(SAMPLE_CATALOG);
+    let undoStack = [];
+    let auditResults = [];
+
+    const auditTbody = document.getElementById('auditTbody');
+    const auditStatus = document.getElementById('auditStatus');
+    const undoBtn = document.getElementById('undoBtn');
+
+    function pushUndo() {
+      undoStack.push(cloneRows(auditRows));
+      if (undoStack.length > 25) undoStack.shift();
+      undoBtn.disabled = undoStack.length === 0;
+    }
+
+    function analyzeCatalog(data) {
+      const skuCounts = new Map();
+      const cardCounts = new Map();
+      for (const r of data) {
+        const sk = normalizeText(r.sku);
+        const cardKey = normalizeText(`${r.brand} ${r.name} ${r.weight}`);
+        if (sk) skuCounts.set(sk, (skuCounts.get(sk) || 0) + 1);
+        if (cardKey) cardCounts.set(cardKey, (cardCounts.get(cardKey) || 0) + 1);
+      }
+
+      const seenSku = new Set();
+      return data.map((r, index) => {
+        const issues = [];
+        const badFields = new Set();
+        const warnFields = new Set();
+
+        const sk = normalizeText(r.sku);
+        const nameNorm = normalizeText(r.name);
+        const brandNorm = normalizeText(r.brand);
+        const weightNorm = normalizeText(r.weight);
+        const cardKey = normalizeText(`${r.brand} ${r.name} ${r.weight}`);
+
+        if (!sk) {
+          issues.push({ level: 'err', text: 'Нет артикула' });
+          badFields.add('sku');
+        } else if (skuCounts.get(sk) > 1 && seenSku.has(sk)) {
+          issues.push({ level: 'err', text: 'Дубль артикула' });
+          badFields.add('sku');
+        }
+        if (sk) seenSku.add(sk);
+
+        if (!nameNorm) {
+          issues.push({ level: 'err', text: 'Пустое название' });
+          badFields.add('name');
+        }
+
+        const priceInfo = parsePriceDetails(r.price);
+        if (priceInfo.isEmpty || !Number.isFinite(priceInfo.num) || priceInfo.num <= 0) {
+          issues.push({ level: 'err', text: 'Некорректная цена' });
+          badFields.add('price');
+        } else {
+          if (priceInfo.isDirtyFormat) {
+            issues.push({ level: 'warn', text: 'Нечисловой формат цены' });
+            warnFields.add('price');
+          }
+          if (priceInfo.num >= 50000) {
+            issues.push({ level: 'warn', text: 'Подозрительно высокая цена' });
+            warnFields.add('price');
+          }
+        }
+
+        const hasExtraSpaces = ['sku', 'name', 'brand', 'weight', 'price', 'photo'].some(k => {
+          const val = String(r[k] ?? '');
+          return val !== collapseSpaces(val);
+        });
+        if (hasExtraSpaces) {
+          issues.push({ level: 'warn', text: 'Лишние пробелы' });
+        }
+
+        if (sk && skuCounts.get(sk) === 1 && cardKey && cardCounts.get(cardKey) > 1) {
+          issues.push({ level: 'warn', text: 'Похож на дубль карточки' });
+          warnFields.add('name');
+        }
+        if (!brandNorm) {
+          issues.push({ level: 'warn', text: 'Не указан бренд' });
+          warnFields.add('brand');
+        }
+        if (!weightNorm) {
+          issues.push({ level: 'warn', text: 'Нет веса или объема' });
+          warnFields.add('weight');
+        }
+        if (!String(r.photo ?? '').trim()) {
+          issues.push({ level: 'warn', text: 'Нет ссылки на фото' });
+          warnFields.add('photo');
+        } else if (!isValidPhotoUrl(r.photo)) {
+          issues.push({ level: 'warn', text: 'Некорректная ссылка на фото' });
+          warnFields.add('photo');
+        }
+
+        const status = issues.some(i => i.level === 'err') ? 'err' : issues.length ? 'warn' : 'ok';
+        return { index, row: r, issues, status, badFields, warnFields };
+      });
+    }
+
+    function renderBadges(issues) {
+      if (!issues.length) return '<span class="badge b-ok">Готово</span>';
+      return issues.map(i => `<span class="badge b-${i.level}">${escapeHtml(i.text)}</span>`).join('');
+    }
+
+    function updateAuditCounters() {
+      let errCount = 0;
+      let warnCount = 0;
+      let okCount = 0;
+      for (const item of auditResults) {
+        if (item.status === 'err') errCount++;
+        else if (item.status === 'warn') warnCount++;
+        else okCount++;
+      }
+      document.getElementById('sTotal').textContent = String(auditRows.length);
+      document.getElementById('sErr').textContent = String(errCount);
+      document.getElementById('sWarn').textContent = String(warnCount);
+      document.getElementById('sOk').textContent = String(okCount);
+      undoBtn.disabled = undoStack.length === 0;
+    }
+
+    function renderAuditTable() {
+      auditResults = analyzeCatalog(auditRows);
+      updateAuditCounters();
+
+      const filter = document.getElementById('auditFilter').value;
+      const query = normalizeText(document.getElementById('auditSearch').value);
+
+      const visible = auditResults.filter(item => {
+        if (filter === 'issues' && item.status === 'ok') return false;
+        if (filter === 'err' && item.status !== 'err') return false;
+        if (filter === 'ok' && item.status !== 'ok') return false;
+        if (query) {
+          const hay = normalizeText(`${item.row.sku} ${item.row.name} ${item.row.brand}`);
+          if (!hay.includes(query)) return false;
+        }
+        return true;
+      });
+
+      document.getElementById('auditShowing').textContent = `Показано: ${visible.length} из ${auditRows.length}`;
+
+      if (!visible.length) {
+        const msg = auditRows.length === 0
+          ? 'Таблица пуста. Загрузите файл, добавьте строку или нажмите «Сбросить к демо».'
+          : 'По текущему фильтру строк нет. Сбросьте поиск или выберите «Все строки».';
+        auditTbody.innerHTML = `<tr class="empty-row"><td class="empty-cell" colspan="8">${msg}</td></tr>`;
+        return;
+      }
+
+      const inputClass = (base, field, item) => {
+        const cls = ['cell-input', base];
+        if (item.badFields.has(field)) cls.push('is-invalid');
+        else if (item.warnFields.has(field)) cls.push('is-missing');
+        return cls.join(' ');
+      };
+
+      auditTbody.innerHTML = visible.map(item => {
+        const r = item.row;
+        const trCls = item.status === 'err' ? 'has-err' : item.status === 'warn' ? 'has-warn' : '';
+        const skuLabel = escapeHtml(r.sku || `строка ${item.index + 1}`);
+        return `<tr class="${trCls}" data-idx="${item.index}">
+          <th scope="row" data-label="Артикул">
+            <input type="text" class="${inputClass('sku-input', 'sku', item)}" name="sku-${item.index}" data-idx="${item.index}" data-field="sku" value="${escapeHtml(r.sku)}" aria-label="Артикул строки ${item.index + 1}">
+          </th>
+          <td data-label="Название">
+            <input type="text" class="${inputClass('name-input', 'name', item)}" name="name-${item.index}" data-idx="${item.index}" data-field="name" value="${escapeHtml(r.name)}" aria-label="Название строки ${item.index + 1}">
+          </td>
+          <td data-label="Бренд">
+            <input type="text" class="${inputClass('brand-input', 'brand', item)}" name="brand-${item.index}" data-idx="${item.index}" data-field="brand" value="${escapeHtml(r.brand)}" aria-label="Бренд строки ${item.index + 1}">
+          </td>
+          <td data-label="Вес / объем">
+            <input type="text" class="${inputClass('weight-input', 'weight', item)}" name="weight-${item.index}" data-idx="${item.index}" data-field="weight" value="${escapeHtml(r.weight)}" aria-label="Вес или объем строки ${item.index + 1}">
+          </td>
+          <td data-label="Цена, ₽">
+            <input type="text" class="${inputClass('price-input', 'price', item)}" name="price-${item.index}" data-idx="${item.index}" data-field="price" value="${escapeHtml(r.price)}" aria-label="Цена строки ${item.index + 1}">
+          </td>
+          <td data-label="Фото">
+            <input type="text" class="${inputClass('photo-input', 'photo', item)}" name="photo-${item.index}" data-idx="${item.index}" data-field="photo" value="${escapeHtml(r.photo)}" placeholder="https://..." aria-label="Ссылка на фото строки ${item.index + 1}">
+          </td>
+          <td data-label="Проверка">
+            <div class="badges">${renderBadges(item.issues)}</div>
+          </td>
+          <td data-label="Действие">
+            <button type="button" class="row-del" data-del="${item.index}" aria-label="Удалить строку ${skuLabel}">Удалить</button>
+          </td>
+        </tr>`;
+      }).join('');
+    }
+
+    function updateAuditRowsInPlace() {
+      auditResults = analyzeCatalog(auditRows);
+      updateAuditCounters();
+      const trs = auditTbody.querySelectorAll('tr[data-idx]');
+      for (const tr of trs) {
+        const idx = Number(tr.dataset.idx);
+        const item = auditResults[idx];
+        if (!item) continue;
+        tr.className = item.status === 'err' ? 'has-err' : item.status === 'warn' ? 'has-warn' : '';
+        for (const input of tr.querySelectorAll('input.cell-input')) {
+          const f = input.dataset.field;
+          input.classList.toggle('is-invalid', item.badFields.has(f));
+          input.classList.toggle('is-missing', !item.badFields.has(f) && item.warnFields.has(f));
+        }
+        const badgesEl = tr.querySelector('.badges');
+        if (badgesEl) badgesEl.innerHTML = renderBadges(item.issues);
+        const delBtn = tr.querySelector('button[data-del]');
+        if (delBtn) delBtn.setAttribute('aria-label', `Удалить строку ${item.row.sku || ('строка ' + (idx + 1))}`);
+      }
+    }
+
+    auditTbody.addEventListener('change', e => {
+      const input = e.target.closest('input.cell-input');
+      if (!input) return;
+      const idx = Number(input.dataset.idx);
+      const field = input.dataset.field;
+      if (!Number.isInteger(idx) || !auditRows[idx] || !(field in auditRows[idx])) return;
+
+      const prev = auditRows[idx][field];
+      const next = input.value;
+      if (prev === next) return;
+
+      pushUndo();
+      auditRows[idx][field] = next;
+      updateAuditRowsInPlace();
+      setStatus(auditStatus, `Обновлена ячейка «${FIELD_LABELS[field]}» в строке ${idx + 1}.`, 'ok');
+    });
+
+    auditTbody.addEventListener('keydown', e => {
+      if (e.key === 'Enter' && e.target.matches('input.cell-input')) {
+        e.preventDefault();
+        e.target.blur();
+      }
+    });
+
+    auditTbody.addEventListener('click', e => {
+      const btn = e.target.closest('button[data-del]');
+      if (!btn) return;
+      const idx = Number(btn.dataset.del);
+      if (!Number.isInteger(idx) || !auditRows[idx]) return;
+      const skuName = auditRows[idx].sku || `строка ${idx + 1}`;
+      pushUndo();
+      auditRows.splice(idx, 1);
+      renderAuditTable();
+      setStatus(auditStatus, `Удалена позиция ${skuName}.`, 'ok');
+    });
+
+    document.getElementById('fixFormatBtn').addEventListener('click', () => {
+      let changedRows = 0;
+      let changedCells = 0;
+      const snapshot = cloneRows(auditRows);
+      const nextRows = auditRows.map(r => {
+        const nr = { ...r };
+        let rowTouched = false;
+        for (const k of ['sku', 'name', 'brand', 'weight', 'photo']) {
+          const cleaned = collapseSpaces(nr[k]);
+          if (cleaned !== nr[k]) {
+            nr[k] = cleaned;
+            changedCells++;
+            rowTouched = true;
+          }
+        }
+        const priceInfo = parsePriceDetails(nr.price);
+        if (priceInfo.isDirtyFormat) {
+          nr.price = priceInfo.cleaned;
+          changedCells++;
+          rowTouched = true;
+        } else {
+          const trimmedPrice = String(nr.price ?? '').trim();
+          if (trimmedPrice !== nr.price) {
+            nr.price = trimmedPrice;
+            changedCells++;
+            rowTouched = true;
+          }
+        }
+        if (rowTouched) changedRows++;
+        return nr;
+      });
+      if (!changedCells) {
+        setStatus(auditStatus, 'Лишних пробелов и грязных форматов цены не найдено.');
+        return;
+      }
+      undoStack.push(snapshot);
+      if (undoStack.length > 25) undoStack.shift();
+      auditRows = nextRows;
+      renderAuditTable();
+      setStatus(auditStatus, `Исправлено ячеек: ${changedCells} в строках: ${changedRows}. Отрицательные и нулевые цены оставлены на ручную проверку.`, 'ok');
+    });
+
+    document.getElementById('removeDupesBtn').addEventListener('click', () => {
+      const rowSig = r => {
+        const p = parsePriceDetails(r.price);
+        const priceKey = Number.isFinite(p.num) ? String(p.num) : normalizeText(r.price);
+        return [
+          normalizeText(r.sku),
+          normalizeText(r.name),
+          normalizeText(r.brand),
+          normalizeText(r.weight),
+          priceKey,
+          normalizeText(r.photo)
+        ].join('\u0001');
+      };
+      const seenRows = new Set();
+      const snapshot = cloneRows(auditRows);
+      const kept = [];
+      let removed = 0;
+      for (const r of auditRows) {
+        const sig = rowSig(r);
+        if (seenRows.has(sig)) {
+          removed++;
+          continue;
+        }
+        seenRows.add(sig);
+        kept.push(r);
+      }
+
+      const skuCounts = new Map();
+      for (const r of kept) {
+        const sk = normalizeText(r.sku);
+        if (sk) skuCounts.set(sk, (skuCounts.get(sk) || 0) + 1);
+      }
+      const conflictSkus = Array.from(skuCounts.values()).filter(c => c > 1).length;
+
+      if (!removed) {
+        const msg = conflictSkus
+          ? `Полных дублей не найдено. Остались конфликты артикулов (${conflictSkus}): проверьте строки вручную.`
+          : 'Полных дублей не найдено.';
+        setStatus(auditStatus, msg, conflictSkus ? 'warn' : '');
+        return;
+      }
+      undoStack.push(snapshot);
+      if (undoStack.length > 25) undoStack.shift();
+      auditRows = kept;
+      renderAuditTable();
+      const extra = conflictSkus ? ` Остались конфликты артикулов (${conflictSkus}): проверьте вручную.` : '';
+      setStatus(auditStatus, `Удалено полных дублей: ${removed}. Оставлены первые вхождения.${extra}`, conflictSkus ? 'warn' : 'ok');
+    });
+
+    undoBtn.addEventListener('click', () => {
+      if (!undoStack.length) return;
+      auditRows = undoStack.pop();
+      renderAuditTable();
+      setStatus(auditStatus, 'Последнее действие отменено.', 'ok');
+    });
+
+    document.getElementById('addRowBtn').addEventListener('click', () => {
+      pushUndo();
+      document.getElementById('auditFilter').value = 'all';
+      document.getElementById('auditSearch').value = '';
+      auditRows.push({ sku: '', name: '', brand: '', weight: '', price: '', photo: '' });
+      renderAuditTable();
+      const newIdx = auditRows.length - 1;
+      const target = auditTbody.querySelector(`input.cell-input[data-idx="${newIdx}"][data-field="sku"]`);
+      if (target) {
+        target.scrollIntoView({ block: 'nearest' });
+        target.focus();
+      }
+      setStatus(auditStatus, 'Добавлена пустая строка. Заполните поля прямо в таблице.', 'ok');
+    });
+
+    document.getElementById('resetBtn').addEventListener('click', () => {
+      pushUndo();
+      auditRows = cloneRows(SAMPLE_CATALOG);
+      document.getElementById('auditFilter').value = 'all';
+      document.getElementById('auditSearch').value = '';
+      renderAuditTable();
+      setStatus(auditStatus, 'Загружен демонстрационный каталог (14 позиций). Предыдущее состояние можно вернуть кнопкой «Отменить».');
+    });
+
+    document.getElementById('auditFilter').addEventListener('change', renderAuditTable);
+    document.getElementById('auditSearch').addEventListener('input', renderAuditTable);
+
+    async function handleAuditFile(file) {
+      try {
+        const res = await readSpreadsheetFile(file);
+        if (!res.rows.length) {
+          setStatus(auditStatus, `В файле «${file.name}» не найдены строки данных (нужен заголовок и хотя бы одна позиция).`, 'warn');
+          return;
+        }
+        pushUndo();
+        auditRows = res.rows;
+        document.getElementById('auditFilter').value = 'all';
+        document.getElementById('auditSearch').value = '';
+        renderAuditTable();
+        const rowWord = pluralRu(res.rows.length, 'строка', 'строки', 'строк');
+        const mapNote = res.mappingDesc ? ` Колонки: ${res.mappingDesc}.` : '';
+        setStatus(auditStatus, `Загружен «${file.name}» (${res.rows.length} ${rowWord}, ${res.sourceInfo}).${mapNote}`, 'ok');
+      } catch (err) {
+        setStatus(auditStatus, err.message || 'Не удалось прочитать файл.', 'err');
+      }
+    }
+
+    document.getElementById('auditFileInput').addEventListener('change', e => {
+      const f = e.target.files?.[0];
+      if (f) handleAuditFile(f);
+      e.target.value = '';
+    });
+    bindDropzone(document.getElementById('auditDropzone'), handleAuditFile);
+
+    document.getElementById('downloadDemoAuditBtn').addEventListener('click', () => {
+      const header = ['Артикул', 'Название', 'Бренд', 'Вес / объем', 'Цена', 'Фото'];
+      const aoa = [header, ...SAMPLE_CATALOG.map(r => [r.sku, r.name, r.brand, r.weight, r.price, r.photo])];
+      buildWorkbookFromSheets([{ name: 'Каталог', aoa, widths: [12, 34, 16, 14, 14, 42] }], 'demo-catalog.xlsx');
+    });
+
+    document.getElementById('exportCleanXlsxBtn').addEventListener('click', () => {
+      const clean = auditResults.filter(x => x.status === 'ok').map(x => x.row);
+      if (!clean.length) {
+        setStatus(auditStatus, 'Нет готовых строк для выгрузки. Исправьте ошибки или скачайте полный отчет .xlsx.', 'warn');
+        return;
+      }
+      const header = ['Артикул', 'Название', 'Бренд', 'Вес / объем', 'Цена', 'Фото'];
+      const aoa = [header, ...clean.map(r => [r.sku, r.name, r.brand, r.weight, Number(parsePriceDetails(r.price).num) || r.price, r.photo])];
+      buildWorkbookFromSheets([{ name: 'Готовые строки', aoa, widths: [12, 34, 16, 14, 12, 42] }], 'catalog-clean.xlsx');
+      const cleanWord = pluralRu(clean.length, 'чистая строка', 'чистые строки', 'чистых строк');
+      setStatus(auditStatus, `Скачан файл catalog-clean.xlsx (${clean.length} ${cleanWord}).`, 'ok');
+    });
+
+    document.getElementById('exportAuditReportBtn').addEventListener('click', () => {
+      const cleanHeader = ['Артикул', 'Название', 'Бренд', 'Вес / объем', 'Цена', 'Фото'];
+      const cleanRows = auditResults.filter(x => x.status === 'ok').map(x => [
+        x.row.sku, x.row.name, x.row.brand, x.row.weight, Number(parsePriceDetails(x.row.price).num) || x.row.price, x.row.photo
+      ]);
+      const issuesHeader = ['Уровень', 'Проблемы', 'Артикул', 'Название', 'Бренд', 'Вес / объем', 'Цена', 'Фото'];
+      const issuesRows = auditResults.filter(x => x.status !== 'ok').map(x => [
+        x.status === 'err' ? 'Критичная ошибка' : 'Проверка',
+        x.issues.map(i => i.text).join('; '),
+        x.row.sku, x.row.name, x.row.brand, x.row.weight, x.row.price, x.row.photo
+      ]);
+      buildWorkbookFromSheets([
+        { name: 'Готовые строки', aoa: [cleanHeader, ...cleanRows], widths: [12, 34, 16, 14, 12, 42] },
+        { name: 'Требуют правки', aoa: [issuesHeader, ...issuesRows], widths: [18, 38, 12, 34, 16, 14, 14, 42] }
+      ], 'catalog-audit-report.xlsx');
+      setStatus(auditStatus, `Скачан отчет catalog-audit-report.xlsx (готовых: ${cleanRows.length}, требуют правки: ${issuesRows.length}).`, 'ok');
+    });
+
+    document.getElementById('exportCleanCsvBtn').addEventListener('click', () => {
+      const clean = auditResults.filter(x => x.status === 'ok').map(x => x.row);
+      if (!clean.length) {
+        setStatus(auditStatus, 'Нет чистых строк для выгрузки CSV.', 'warn');
+        return;
+      }
+      const header = ['sku', 'name', 'brand', 'weight', 'price', 'photo'];
+      const lines = [
+        header.join(';'),
+        ...clean.map(r => header.map(k => guardCsvCell(r[k])).join(';'))
+      ];
+      const blob = new Blob(['\uFEFF' + lines.join('\r\n')], { type: 'text/csv;charset=utf-8' });
+      downloadBlob(blob, 'catalog-clean.csv');
+      const cleanWord = pluralRu(clean.length, 'чистая строка', 'чистые строки', 'чистых строк');
+      setStatus(auditStatus, `Скачан файл catalog-clean.csv (${clean.length} ${cleanWord}).`, 'ok');
+    });
+
+    // ---------- Tab 2: Price Comparison ----------
+    let oldList = { name: 'Демо-данные', rows: cloneRows(SAMPLE_OLD_PRICE) };
+    let newList = { name: 'Демо-данные', rows: cloneRows(SAMPLE_NEW_PRICE) };
+    let diffResults = [];
+
+    const diffStatus = document.getElementById('diffStatus');
+    const diffWarnings = document.getElementById('diffWarnings');
+    const diffTbody = document.getElementById('diffTbody');
+
+    function getJumpThreshold() {
+      const el = document.getElementById('jumpThreshold');
+      const raw = String(el.value ?? '').trim().replace(',', '.');
+      if (raw === '') return 15;
+      const num = Number(raw);
+      if (!Number.isFinite(num)) return 15;
+      return Math.max(1, Math.min(200, num));
+    }
+
+    function buildSkuMap(rows) {
+      const map = new Map();
+      let duplicates = 0;
+      let emptySkus = 0;
+      for (const r of rows) {
+        const sk = normalizeText(r.sku);
+        if (!sk) {
+          emptySkus++;
+          continue;
+        }
+        if (map.has(sk)) duplicates++;
+        map.set(sk, r);
+      }
+      return { map, duplicates, emptySkus };
+    }
+
+    function computeDiff() {
+      const threshold = getJumpThreshold();
+      document.getElementById('dJumpLbl').textContent = `Резкие скачки (от ${String(threshold).replace('.', ',')}%)`;
+
+      const oldIndexed = buildSkuMap(oldList.rows);
+      const newIndexed = buildSkuMap(newList.rows);
+      const allKeys = new Set([...oldIndexed.map.keys(), ...newIndexed.map.keys()]);
+
+      const out = [];
+      for (const key of allKeys) {
+        const o = oldIndexed.map.get(key);
+        const n = newIndexed.map.get(key);
+        const sku = (n?.sku || o?.sku || '').trim();
+        const name = (n?.name || o?.name || '').trim();
+        const rawOldPrice = o ? String(o.price ?? '').trim() : '';
+        const rawNewPrice = n ? String(n.price ?? '').trim() : '';
+        const oldPrice = o ? parsePriceDetails(o.price).num : NaN;
+        const newPrice = n ? parsePriceDetails(n.price).num : NaN;
+
+        let kind = 'same';
+        let absDiff = null;
+        let pctDiff = null;
+        let isJump = false;
+
+        if (!o && n) {
+          kind = 'new';
+        } else if (o && !n) {
+          kind = 'removed';
+        } else if (!Number.isFinite(oldPrice) || !Number.isFinite(newPrice) || oldPrice < 0 || newPrice < 0) {
+          kind = 'invalid';
+        } else {
+          absDiff = newPrice - oldPrice;
+          pctDiff = oldPrice > 0 ? (absDiff / oldPrice) * 100 : null;
+          if (Math.abs(absDiff) < 0.005) {
+            kind = 'same';
+          } else if (absDiff > 0) {
+            kind = 'up';
+            isJump = pctDiff !== null && Math.abs(pctDiff) >= threshold - 1e-9;
+          } else {
+            kind = 'down';
+            isJump = pctDiff !== null && Math.abs(pctDiff) >= threshold - 1e-9;
+          }
+        }
+
+        out.push({ sku, name, oldPrice, newPrice, rawOldPrice, rawNewPrice, absDiff, pctDiff, kind, isJump });
+      }
+
+      const order = { up: 1, down: 2, new: 3, removed: 4, invalid: 5, same: 6 };
+      out.sort((a, b) => {
+        if (a.isJump !== b.isJump) return a.isJump ? -1 : 1;
+        if (order[a.kind] !== order[b.kind]) return order[a.kind] - order[b.kind];
+        return a.sku.localeCompare(b.sku, 'ru');
+      });
+
+      diffResults = out;
+      return {
+        oldDupes: oldIndexed.duplicates,
+        newDupes: newIndexed.duplicates,
+        oldEmptySkus: oldIndexed.emptySkus,
+        newEmptySkus: newIndexed.emptySkus,
+        invalidCount: out.filter(x => x.kind === 'invalid').length,
+        threshold
+      };
+    }
+
+    function fmtMoney(num) {
+      if (!Number.isFinite(num)) return '';
+      return num.toLocaleString('ru-RU', { maximumFractionDigits: 2 });
+    }
+
+    function renderDiff() {
+      const meta = computeDiff();
+      let up = 0, down = 0, jump = 0, added = 0, removed = 0, same = 0;
+      for (const item of diffResults) {
+        if (item.kind === 'up') up++;
+        else if (item.kind === 'down') down++;
+        else if (item.kind === 'new') added++;
+        else if (item.kind === 'removed') removed++;
+        else same++;
+        if (item.isJump) jump++;
+      }
+
+      document.getElementById('dUp').textContent = String(up);
+      document.getElementById('dDown').textContent = String(down);
+      document.getElementById('dJump').textContent = String(jump);
+      document.getElementById('dNew').textContent = String(added);
+      document.getElementById('dRemoved').textContent = String(removed);
+      document.getElementById('dSame').textContent = String(same);
+
+      document.getElementById('oldMeta').textContent = `${oldList.name}: ${oldList.rows.length} ${pluralRu(oldList.rows.length, 'позиция', 'позиции', 'позиций')}`;
+      document.getElementById('newMeta').textContent = `${newList.name}: ${newList.rows.length} ${pluralRu(newList.rows.length, 'позиция', 'позиции', 'позиций')}`;
+
+      const warnParts = [];
+      if (meta.oldDupes > 0 || meta.newDupes > 0) {
+        warnParts.push(`дубли артикулов (старый: ${meta.oldDupes}, новый: ${meta.newDupes}), взято последнее вхождение`);
+      }
+      if (meta.oldEmptySkus > 0 || meta.newEmptySkus > 0) {
+        warnParts.push(`пропущено строк без артикула (старый: ${meta.oldEmptySkus}, новый: ${meta.newEmptySkus})`);
+      }
+      if (meta.invalidCount > 0) {
+        warnParts.push(`позиций с некорректной ценой: ${meta.invalidCount}`);
+      }
+      if (warnParts.length) {
+        diffWarnings.textContent = 'Обратите внимание: ' + warnParts.join('; ') + '.';
+        diffWarnings.hidden = false;
+      } else {
+        diffWarnings.textContent = '';
+        diffWarnings.hidden = true;
+      }
+
+      const filter = document.getElementById('diffFilter').value;
+      const query = normalizeText(document.getElementById('diffSearch').value);
+      const visible = diffResults.filter(item => {
+        if (filter === 'changed' && item.kind === 'same') return false;
+        if (filter === 'up' && item.kind !== 'up') return false;
+        if (filter === 'down' && item.kind !== 'down') return false;
+        if (filter === 'jump' && !item.isJump) return false;
+        if (filter === 'new' && item.kind !== 'new') return false;
+        if (filter === 'removed' && item.kind !== 'removed') return false;
+        if (filter === 'invalid' && item.kind !== 'invalid') return false;
+        if (filter === 'same' && item.kind !== 'same') return false;
+        if (query) {
+          const hay = normalizeText(`${item.sku} ${item.name}`);
+          if (!hay.includes(query)) return false;
+        }
+        return true;
+      });
+
+      document.getElementById('diffShowing').textContent = `Показано: ${visible.length} из ${diffResults.length}`;
+
+      if (!visible.length) {
+        const msg = diffResults.length === 0
+          ? 'Нет позиций с артикулами для сверки.'
+          : 'По текущему фильтру позиций нет.';
+        diffTbody.innerHTML = `<tr class="empty-row"><td class="empty-cell" colspan="6">${msg}</td></tr>`;
+        return;
+      }
+
+      diffTbody.innerHTML = visible.map(item => {
+        const trCls = item.kind === 'new' ? 'is-new' : item.kind === 'removed' ? 'is-removed' : item.kind === 'invalid' ? 'has-warn' : '';
+        const oldCell = item.kind === 'new'
+          ? ''
+          : Number.isFinite(item.oldPrice)
+            ? fmtMoney(item.oldPrice)
+            : escapeHtml(item.rawOldPrice || 'пусто');
+        const newCell = item.kind === 'removed'
+          ? ''
+          : Number.isFinite(item.newPrice)
+            ? fmtMoney(item.newPrice)
+            : escapeHtml(item.rawNewPrice || 'пусто');
+        let deltaHtml = '';
+        if (item.absDiff !== null) {
+          const sign = item.absDiff > 0 ? '+' : '';
+          const pct = item.pctDiff !== null ? ` (${sign}${item.pctDiff.toFixed(1).replace('.', ',')}%)` : '';
+          if (Math.abs(item.absDiff) < 0.005) deltaHtml = '0';
+          else {
+            const cls = item.absDiff > 0 ? 'delta-up' : 'delta-down';
+            deltaHtml = `<span class="${cls}">${sign}${fmtMoney(item.absDiff)}${pct}</span>`;
+          }
+        }
+        let statusHtml = '';
+        if (item.kind === 'new') statusHtml = '<span class="badge b-ok">Новый товар</span>';
+        else if (item.kind === 'removed') statusHtml = '<span class="badge b-muted">Пропал</span>';
+        else if (item.kind === 'invalid') statusHtml = '<span class="badge b-warn">Некорректная цена</span>';
+        else if (item.kind === 'same') statusHtml = '<span class="badge b-muted">Без изменений</span>';
+        else if (item.kind === 'up') {
+          statusHtml = '<span class="badge b-err">Подорожал</span>' + (item.isJump ? ' <span class="badge b-warn">Резкий скачок</span>' : '');
+        } else if (item.kind === 'down') {
+          statusHtml = '<span class="badge b-ok">Подешевел</span>' + (item.isJump ? ' <span class="badge b-warn">Резкий скачок</span>' : '');
+        }
+
+        return `<tr class="${trCls}">
+          <th scope="row" data-label="Артикул">${escapeHtml(item.sku)}</th>
+          <td data-label="Название">${escapeHtml(item.name)}</td>
+          <td data-label="Было, ₽" class="tabular">${oldCell}</td>
+          <td data-label="Стало, ₽" class="tabular">${newCell}</td>
+          <td data-label="Разница" class="tabular">${deltaHtml}</td>
+          <td data-label="Статус">${statusHtml}</td>
+        </tr>`;
+      }).join('');
+    }
+
+    async function handleDiffFile(side, file) {
+      try {
+        const res = await readSpreadsheetFile(file);
+        if (!res.rows.length) {
+          setStatus(diffStatus, `В файле «${file.name}» нет строк для сверки.`, 'warn');
+          return;
+        }
+        if (side === 'old') oldList = { name: file.name, rows: res.rows };
+        else newList = { name: file.name, rows: res.rows };
+        const rowWord = pluralRu(res.rows.length, 'строка', 'строки', 'строк');
+        const mapNote = res.mappingDesc ? ` Колонки: ${res.mappingDesc}.` : '';
+        setStatus(diffStatus, `Загружен ${side === 'old' ? 'старый' : 'новый'} прайс «${file.name}» (${res.rows.length} ${rowWord}, ${res.sourceInfo}).${mapNote}`, 'ok');
+        renderDiff();
+      } catch (err) {
+        setStatus(diffStatus, err.message || 'Не удалось прочитать файл.', 'err');
+      }
+    }
+
+    document.getElementById('oldFileInput').addEventListener('change', e => {
+      const f = e.target.files?.[0];
+      if (f) handleDiffFile('old', f);
+      e.target.value = '';
+    });
+    document.getElementById('newFileInput').addEventListener('change', e => {
+      const f = e.target.files?.[0];
+      if (f) handleDiffFile('new', f);
+      e.target.value = '';
+    });
+    bindDropzone(document.getElementById('oldDropzone'), f => handleDiffFile('old', f));
+    bindDropzone(document.getElementById('newDropzone'), f => handleDiffFile('new', f));
+
+    document.getElementById('resetDiffDemoBtn').addEventListener('click', () => {
+      oldList = { name: 'Демо-данные', rows: cloneRows(SAMPLE_OLD_PRICE) };
+      newList = { name: 'Демо-данные', rows: cloneRows(SAMPLE_NEW_PRICE) };
+      document.getElementById('diffFilter').value = 'all';
+      document.getElementById('diffSearch').value = '';
+      document.getElementById('jumpThreshold').value = '15';
+      setStatus(diffStatus, 'Загружена демонстрационная пара прайсов.');
+      renderDiff();
+    });
+
+    document.getElementById('downloadDemoOldBtn').addEventListener('click', () => {
+      const header = ['Артикул', 'Название', 'Бренд', 'Вес / объем', 'Цена'];
+      const aoa = [header, ...SAMPLE_OLD_PRICE.map(r => [r.sku, r.name, r.brand, r.weight, Number(r.price)])];
+      buildWorkbookFromSheets([{ name: 'Старый прайс', aoa, widths: [12, 34, 16, 14, 12] }], 'demo-price-old.xlsx');
+    });
+
+    document.getElementById('downloadDemoNewBtn').addEventListener('click', () => {
+      const header = ['Артикул', 'Название', 'Бренд', 'Вес / объем', 'Цена'];
+      const aoa = [header, ...SAMPLE_NEW_PRICE.map(r => [r.sku, r.name, r.brand, r.weight, Number(r.price)])];
+      buildWorkbookFromSheets([{ name: 'Новый прайс', aoa, widths: [12, 34, 16, 14, 12] }], 'demo-price-new.xlsx');
+    });
+
+    const jumpInput = document.getElementById('jumpThreshold');
+    jumpInput.addEventListener('input', renderDiff);
+    const syncJumpInput = () => {
+      const val = getJumpThreshold();
+      jumpInput.value = String(val);
+      renderDiff();
+    };
+    jumpInput.addEventListener('change', syncJumpInput);
+    jumpInput.addEventListener('blur', syncJumpInput);
+    jumpInput.addEventListener('wheel', e => e.target.blur(), { passive: true });
+    document.getElementById('diffFilter').addEventListener('change', renderDiff);
+    document.getElementById('diffSearch').addEventListener('input', renderDiff);
+
+    document.getElementById('exportDiffXlsxBtn').addEventListener('click', () => {
+      const statusText = item => {
+        if (item.kind === 'new') return 'Новый товар';
+        if (item.kind === 'removed') return 'Пропал';
+        if (item.kind === 'invalid') return 'Некорректная цена';
+        if (item.kind === 'same') return 'Без изменений';
+        const base = item.kind === 'up' ? 'Подорожал' : 'Подешевел';
+        return item.isJump ? `${base} (резкий скачок)` : base;
+      };
+      const header = ['Артикул', 'Название', 'Было, ₽', 'Стало, ₽', 'Разница, ₽', 'Разница, %', 'Статус'];
+      const toRow = item => [
+        item.sku,
+        item.name,
+        item.kind === 'new' ? '' : (Number.isFinite(item.oldPrice) ? item.oldPrice : item.rawOldPrice),
+        item.kind === 'removed' ? '' : (Number.isFinite(item.newPrice) ? item.newPrice : item.rawNewPrice),
+        item.absDiff !== null ? Number(item.absDiff.toFixed(2)) : '',
+        item.pctDiff !== null ? Number(item.pctDiff.toFixed(1)) : '',
+        statusText(item)
+      ];
+      const changedRows = diffResults.filter(x => x.kind !== 'same').map(toRow);
+      const allRows = diffResults.map(toRow);
+      buildWorkbookFromSheets([
+        { name: 'Изменения', aoa: [header, ...changedRows], widths: [12, 34, 12, 12, 12, 12, 26] },
+        { name: 'Полная сверка', aoa: [header, ...allRows], widths: [12, 34, 12, 12, 12, 12, 26] }
+      ], 'price-diff-report.xlsx');
+      setStatus(diffStatus, `Скачан отчет price-diff-report.xlsx (изменений: ${changedRows.length}, всего позиций: ${allRows.length}).`, 'ok');
+    });
+
+    // Expose read-only helpers for automated self-testing
+    window.__catalogTool = {
+      parseCSVText,
+      decodeCsvBytes,
+      mapMatrixToRows,
+      readSpreadsheetFile,
+      parsePriceDetails
+    };
+
+    // Initial render
+    renderAuditTable();
+    renderDiff();
+  </script>
+</body>
+</html>

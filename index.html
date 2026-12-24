@@ -1,0 +1,180 @@
+<!doctype html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Роман Костин | Портфолио</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <style>
+    :root {
+      --bg: #f7f8fa;
+      --surface: #ffffff;
+      --line: #dfe4ec;
+      --ink: #1b2430;
+      --muted: #5a6678;
+      --accent: #1d5c4e;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: Inter, system-ui, -apple-system, sans-serif;
+      background: var(--bg);
+      color: var(--ink);
+      line-height: 1.55;
+    }
+    .wrap {
+      max-width: 960px;
+      margin: 0 auto;
+      padding: 48px 20px 72px;
+    }
+    header {
+      padding-bottom: 28px;
+      border-bottom: 1px solid var(--line);
+      margin-bottom: 36px;
+    }
+    h1 {
+      margin: 0 0 8px;
+      font-size: clamp(28px, 4vw, 38px);
+      font-weight: 700;
+      letter-spacing: -0.02em;
+    }
+    .subtitle {
+      margin: 0 0 14px;
+      font-size: 17px;
+      color: var(--muted);
+      max-width: 680px;
+    }
+    .meta {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 16px;
+      font-size: 14px;
+      color: var(--muted);
+    }
+    .meta a { color: var(--accent); text-decoration: none; font-weight: 500; }
+    .meta a:hover { text-decoration: underline; }
+    .cases {
+      display: flex;
+      flex-direction: column;
+      gap: 20px;
+    }
+    .case {
+      background: var(--surface);
+      border: 1px solid var(--line);
+      border-radius: 14px;
+      padding: 26px 28px;
+      display: grid;
+      grid-template-columns: 1fr auto;
+      gap: 20px;
+      align-items: center;
+    }
+    .case h2 {
+      margin: 0 0 8px;
+      font-size: 21px;
+      font-weight: 600;
+    }
+    .case p {
+      margin: 0 0 12px;
+      color: var(--muted);
+      font-size: 15px;
+      max-width: 620px;
+    }
+    .tags {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      font-size: 13px;
+      color: var(--muted);
+    }
+    .tags span {
+      background: #f1f4f7;
+      border-radius: 6px;
+      padding: 3px 9px;
+    }
+    .open {
+      display: inline-block;
+      padding: 10px 18px;
+      border-radius: 8px;
+      background: var(--accent);
+      color: #fff;
+      text-decoration: none;
+      font-size: 14px;
+      font-weight: 600;
+      white-space: nowrap;
+    }
+    .open:hover { opacity: 0.92; }
+    footer {
+      margin-top: 44px;
+      padding-top: 20px;
+      border-top: 1px solid var(--line);
+      font-size: 13px;
+      color: var(--muted);
+    }
+    @media (max-width: 680px) {
+      .case { grid-template-columns: 1fr; }
+      .open { width: fit-content; }
+    }
+  </style>
+</head>
+<body>
+  <main class="wrap">
+    <header>
+      <h1>Роман Костин</h1>
+      <p class="subtitle">Удаленная работа с данными, автоматизацией, веб-страницами и оформлением карточек для маркетплейсов. Ниже рабочий пример, который можно открыть и проверить прямо в браузере; следующие кейсы добавляются по мере доработки.</p>
+      <div class="meta">
+        <span>Москва, удаленно</span>
+        <a href="mailto:romankostin03@gmail.com">romankostin03@gmail.com</a>
+      </div>
+    </header>
+
+    <section class="cases">
+      <article class="case">
+        <div>
+          <h2>Аудит и сверка прайс-листов (.xlsx и CSV)</h2>
+          <p>Инструмент для проверки и сравнения каталогов прямо в браузере: открывает Excel и CSV (включая Windows-1251), находит дубли, пропуски и ошибки цен, чинит данные в один клик, сверяет старый и новый прайс и выгружает отчет в .xlsx.</p>
+          <div class="tags">
+            <span>Excel / CSV</span>
+            <span>Сверка прайсов</span>
+            <span>JavaScript</span>
+          </div>
+        </div>
+        <a class="open" href="./catalog-tool/index.html">Открыть демо</a>
+      </article>
+
+      <!-- Временно скрыто до доработки и публикации кейсов 2 и 3
+      <article class="case">
+        <div>
+          <h2>Серия карточек для Wildberries и Ozon</h2>
+          <p>Три слайда 3:4 (обложка, характеристики и размеры, комплектация) для одного товара с единой сеткой и читаемой версткой под экран телефона.</p>
+          <div class="tags">
+            <span>Инфографика</span>
+            <span>Wildberries</span>
+            <span>Ozon</span>
+          </div>
+        </div>
+        <a class="open" href="./cards/index.html">Смотреть слайды</a>
+      </article>
+
+      <article class="case">
+        <div>
+          <h2>Лендинг услуги с калькулятором стоимости</h2>
+          <p>Адаптивная страница для локального сервиса с живым расчетом цены, учетом объема и модальной формой заявки.</p>
+          <div class="tags">
+            <span>HTML / CSS / JS</span>
+            <span>Лендинг</span>
+            <span>Калькулятор</span>
+          </div>
+        </div>
+        <a class="open" href="./landing-demo/index.html">Открыть демо</a>
+      </article>
+      -->
+    </section>
+
+    <footer>
+      Демонстрационные макеты и инструменты собраны как рабочие примеры. Готов сделать небольшое тестовое задание под ваш проект.
+    </footer>
+  </main>
+</body>
+</html>
